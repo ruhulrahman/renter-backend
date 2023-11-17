@@ -17,3 +17,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+Route::group([
+    'namespace'=>'App\Http\Controllers\Api\V1',
+    'prefix'=>'v1',
+    'as'=>'api.v1'
+], __DIR__.'/api/v1.php');
