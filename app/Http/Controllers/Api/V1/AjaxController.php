@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use Carbon\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
+
+class AjaxController extends Controller{
+
+	public function get(Request $req, $name){
+
+		$auth_user=$req->user();
+		$auth_app=$auth_user->app;
+		$carbon=new Carbon;
+		$default_per_page = 50;
+
+		if($name == "auth_user_info"){
+
+			$user = model('User')::with('user_permissions.permission', 'user_role.role', 'university')->find($auth_user->id);
+
+			/* Code Check User is super admin or system admin  */
+			$user_is_super_or_system_admin=DB::table('user_roles')->join(
+				'roles', 'user_roles.role_id', '=', 'roles.id'
+			)->where([
+				'user_roles.user_id'=>$user->id
+			])->whereIn(
+				'roles.role_code', ['super_admin', 'system_admin']
+			)->exists();
+			/* End of code to Check User is super admin or system admin  */
+
+			if($user_is_super_or_system_admin){
+
+				$permissions = DB::table('permits')->where([
+					'active'=>1,
+					// ['permits.permit_code', '!=', 'only_territory']
+				])->pluck('permit_code');
+
+			}else{
+
+                $permit_ids = model('UserPermission')::where([
+                    'user_id' => $user->id,
+                    'is_default' => 1,
+                ])->pluck('permission_id');
+
+                $permissions = model('Permit')::whereIn('id', $permit_ids)->pluck('permit_code');
+
+			}
+
+			return res_msg('Authenticated user information', 200, [
+				'auth_user' => $user,
+				'permission_disable' => config('permission.disable_role_permission'),
+				'countries' => model('Country')::select('id', 'name', 'iso_3166_2')->get(),
+				'permissions' => $permissions,
+			]);
+
+		}elseif($name=="apartment_form_init_data"){
+
+            $owner_types=get_statuses('apartment_owner_types');
+            $apartment_block_types=get_statuses('apartment_block_types');
+
+            return res_msg('Apartment form init data', 200, [
+                'owner_types'=>$owner_types,
+				'apartment_block_types'=>$apartment_block_types
+            ]);
+
+        }elseif($name=="get_countries"){
+
+			return res_msg('All country list', 200, [
+				'countries'=>\DB::table('countries')->select(
+					'id', 'name', 'name AS label'
+				)->orderBy('name')->get()
+			]);
+
+		}
+
+		return response(['msg' => 'Name argument not specified.'], 403);
+
+	}
+
+	public function post(Request $req, $name){
+
+		$auth_user = $req->user();
+		$auth_app=$auth_user->app;
+		$carbon = new Carbon;        
+
+		if($name=="test"){
+
+			return res_msg('Working...');
+
+		}elseif($name=="add_edit_apartment"){
+
+			$v=validate_ajax([
+				'id'=>'nullable|exists:apartments',
+				'name'=>'required|string|max:255',
+				'owner_type'=>'required|exists:statuses,id',
+				'address_id'=>'nullable|exists:addresses,id',
+				'blocks'=>'nullable|array',
+				'blocks.*.block_type'=>'required|exists:statuses,id',
+				'blocks.*.block_name'=>'nullable|string|max:255',
+			],[
+				'name.required'=>'The apartment name field is required.',
+				'blocks.*.block_type.required'=>'Please select all apartment block\'s type.'
+			]);
+
+			if($v->error) return $v->msg;
+
+			if($req->id){
+
+				$apartment=model('Apartment')::find($req->id);
+
+				$apartment->fill([
+					'name'=>$req->name,
+					'owner_type_id'=>$req->owner_type
+				]);
+
+				$msg="Apartment related information updated successfully!.";
+
+			}else{
+
+				$apartment=model('Apartment')::create([
+					'app_id'=>$auth_app->id,
+					'name'=>$req->name,
+					'owner_type_id'=>$req->owner_type,
+					'creator_id'=>$auth_user->id
+				]);
+
+				$msg="New Apartment information created successfully!.";
+
+			}
+
+			if($req->address_id){
+
+				$addr=model('Address')::find($req->address_id);
+
+				$addr->fill([
+					'address'=>$req->address,
+					'district'=>$req->district,
+					'city'=>$req->city,
+					'postal_code'=>$req->postal_code,
+					'country_id'=>$req->country
+				]);
+
+				$addr->update();
+
+			}else{
+
+				$req_addr=$req->address;
+
+				$addr=model('Address')::create([
+					'address'=>empty($req_addr['address'])?NULL:$req_addr['address'],
+					'district'=>empty($req_addr['district'])?NULL:$req_addr['district'],
+					'city'=>empty($req_addr['city'])?NULL:$req_addr['city'],
+					'postal_code'=>empty($req_addr['postal_code'])?NULL:$req_addr['postal_code'],
+					'country_id'=>empty($req_addr['country_id'])?NULL:$req_addr['country_id']
+				]);
+
+				$apartment->address_id=$addr->id;
+				$apartment->update();
+
+			}
+
+			$apartment->blocks()->delete();
+
+			foreach($req->blocks as $row){
+
+				model('ApartmentBlock')::create([
+					'app_id'=>$auth_app->id,
+					'apartment_id'=>$apartment->id,
+					'block_type_id'=>$row['block_type'],
+					'block_name'=>isset($row['block_name'])?$row['block_name']:NULL,
+					'is_rental'=>(isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
+					'creator_id'=>$auth_user->id
+				]);
+
+			}
+
+			return res_msg($msg);
+
+		}
+
+		return response(['msg' => 'Name argument not specified.'], 403);
+
+	}
+
+}
+

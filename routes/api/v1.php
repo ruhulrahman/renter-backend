@@ -10,5 +10,14 @@ Route::group([
 
     Route::post('login', 'AuthController@login');
     Route::post('register', 'AuthController@register');
+    Route::get('user', 'AuthController@user')->middleware('auth:sanctum');
 
+});
+
+Route::group([
+    'as'=>'.ajax',
+    'middleware'=>['auth:sanctum']
+], function(){
+    Route::get('ajax/{name}', 'AjaxController@get')->name('get');
+    Route::post('ajax/{name}', 'AjaxController@post')->name('post');
 });

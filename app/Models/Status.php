@@ -8,4 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class Status extends Model
 {
     use HasFactory;
+
+    public function group(){
+        return $this->belongsTo(StatusGroup::class, 'status_group_id');
+    }
+    
 }

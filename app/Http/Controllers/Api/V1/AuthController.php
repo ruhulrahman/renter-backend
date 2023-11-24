@@ -33,16 +33,13 @@ class AuthController extends Controller{
 
         $user->app_id=$app->id;
         $user->type_id=$user_type_admin->id;
+        $user->update();
 
         $token=$user->createToken('user-login-token');
 
         return response([
-            'accessToken'=>$token->plainTextToken,
-            'userData'=>$user,
-            'userAbilityRules'=>[
-                'action'=> 'visit',
-                'subject'> 'Page',
-            ]
+            'auth_token'=>$token->plainTextToken,
+            'user'=>$user
         ]);
 
     }
@@ -68,18 +65,20 @@ class AuthController extends Controller{
 
             $token=$user->createToken('user-login-token');
 
-            return response([
-                'accessToken'=>$token->plainTextToken,
-                'userData'=>$user,
-                'userAbilityRules'=>[
-                    'action'=> 'visit',
-                    'subject'=> 'Page',
-                ]
+            return res_msg('User authenticated successfully!.', 200, [
+                'auth_token'=>$token->plainTextToken,
+                'user'=>$user
             ]);
             
         }else{
             return res_msg('Invalid login credentials.', 422);
         }
+
+    }
+
+    public function user(Request $req){
+
+        return $req->user();
 
     }
 
