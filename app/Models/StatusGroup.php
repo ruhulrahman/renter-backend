@@ -7,5 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class StatusGroup extends Model
 {
-    use HasFactory;
+    protected $guarded=['id'];
+
+	public function statuses(){
+		return $this->hasMany(Status::class, 'status_group_id')->where('active', 1);
+	}
 }

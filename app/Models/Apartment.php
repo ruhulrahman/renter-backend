@@ -7,9 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Apartment extends Model{
 
-    use HasFactory;
-
     protected $guarded=['id'];
+    protected $with=['owner_type'];
 
     public function app(){
         return $this->belongsTo(Application::class, 'app_id');
@@ -17,6 +16,14 @@ class Apartment extends Model{
 
     public function blocks(){
         return $this->hasMany(ApartmentBlock::class, 'apartment_id');
+    }
+
+    public function owner_type(){
+        return $this->belongsTo(Status::class, 'owner_type_id');
+    }
+
+    public function creator(){
+        return $this->belongsTo(User::class, 'creator_id');
     }
 
 }

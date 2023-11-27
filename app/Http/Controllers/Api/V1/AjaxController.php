@@ -98,7 +98,7 @@ class AjaxController extends Controller{
 
 		$auth_user = $req->user();
 		$auth_app=$auth_user->app;
-		$carbon = new Carbon;        
+		$carbon = new Carbon;
 
 		if($name=="test"){
 

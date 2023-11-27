@@ -7,10 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Status extends Model
 {
-    use HasFactory;
+    protected $guarded = ['id'];
+    protected $appends = ['parsed_data'];
 
     public function group(){
         return $this->belongsTo(StatusGroup::class, 'status_group_id');
     }
-    
+
+    public function getParsedDataAttribute(){
+
+        return json_decode($this->data);
+
+    }
+
 }
