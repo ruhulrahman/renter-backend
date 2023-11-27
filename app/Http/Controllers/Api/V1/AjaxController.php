@@ -74,6 +74,20 @@ class AjaxController extends Controller{
 				)->orderBy('name')->get()
 			]);
 
+		}elseif($name=="dashboard_apartments"){
+
+			$apartments=model('Apartment')::where([
+				'app_id'=>$auth_app->id
+			])->latest()->take(6)->get();
+
+			foreach($apartments as $row){
+				$row->parsed_created_at=$carbon->parse($row->created_at)->diffForHumans();
+			}
+
+			return res_msg('Apartments data to show on dashboard', 200, [
+				'dashboard_apartments'=>$apartments
+			]);
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);

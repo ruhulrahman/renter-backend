@@ -10,17 +10,18 @@ class AuthController extends Controller{
 
     public function register(Request $req){
 
-        $v=validate_ajax_v2([
-            'username'=>'required|unique:users',
+        $v=validate_ajax([
+            //'username'=>'required|unique:users',
+            'name'=>'required|string|max:255',
             'email'=>'required|unique:users',
-            'password'=>'required|min:8'
+            'password'=>'required|confirmed|min:8'
         ]);
 
         if($v->error) return $v->msg;
 
         $user=model('User')::create([
-            'name'=>$req->username,
-            'username'=>$req->username,
+            'name'=>$req->name,
+            //'username'=>$req->username,
             'email'=>$req->email,
             'password'=>bcrypt($req->password)
         ]);
@@ -37,7 +38,7 @@ class AuthController extends Controller{
 
         $token=$user->createToken('user-login-token');
 
-        return response([
+        return res_msg('User inforamtion registered successfully!.', 200, [
             'auth_token'=>$token->plainTextToken,
             'user'=>$user
         ]);
