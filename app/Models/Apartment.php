@@ -15,7 +15,7 @@ class Apartment extends Model{
     }
 
     public function blocks(){
-        return $this->hasMany(ApartmentBlock::class, 'apartment_id');
+        return $this->hasMany(ApartmentUnit::class, 'apartment_id');
     }
 
     public function owner_type(){

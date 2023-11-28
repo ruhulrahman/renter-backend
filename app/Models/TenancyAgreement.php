@@ -18,7 +18,7 @@ class TenancyAgreement extends Model
     }
 
     public function apartment_block(){
-        return $this->belongsTo(ApartmentBlock::class, 'apartment_block_id');
+        return $this->belongsTo(ApartmentUnit::class, 'apartment_block_id');
     }
 
     public function stakeholder(){

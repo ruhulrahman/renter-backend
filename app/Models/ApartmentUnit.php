@@ -5,12 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class ApartmentBlock extends Model{
-
-    use HasFactory;
+class ApartmentUnit extends Model{
 
     protected $guarded=['id'];
-    protected $with=['block_type'];
+    protected $with=['unit_type', 'floor'];
 
     public function app(){
         return $this->belongsTo(Application::class, 'app_id');
@@ -20,8 +18,12 @@ class ApartmentBlock extends Model{
         return $this->belongsTo(Apartment::class, 'apartment_id');
     }
 
-    public function block_type(){
-        return $this->belongsTo(Status::class, 'block_type_id');
+    public function unit_type(){
+        return $this->belongsTo(Status::class, 'unit_type_id');
+    }
+
+    public function floor(){
+        return $this->belongsTo(Status::class, 'floor_id');
     }
 
     public function creator(){

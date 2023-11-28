@@ -59,11 +59,11 @@ class AjaxController extends Controller{
 		}elseif($name=="apartment_form_init_data"){
 
             $owner_types=get_statuses('apartment_owner_types');
-            $apartment_block_types=get_statuses('apartment_block_types');
+            $apartment_unit_types=get_statuses('apartment_unit_types');
 
             return res_msg('Apartment form init data', 200, [
                 'owner_types'=>$owner_types,
-				'apartment_block_types'=>$apartment_block_types
+				'apartment_unit_types'=>$apartment_unit_types
             ]);
 
         }elseif($name=="get_countries"){
@@ -112,11 +112,11 @@ class AjaxController extends Controller{
 				'owner_type'=>'required|exists:statuses,id',
 				'address_id'=>'nullable|exists:addresses,id',
 				'blocks'=>'nullable|array',
-				'blocks.*.block_type'=>'required|exists:statuses,id',
-				'blocks.*.block_name'=>'nullable|string|max:255',
+				'blocks.*.unit_type'=>'required|exists:statuses,id',
+				'blocks.*.unit_name'=>'nullable|string|max:255',
 			],[
 				'name.required'=>'The apartment name field is required.',
-				'blocks.*.block_type.required'=>'Please select all apartment block\'s type.'
+				'blocks.*.unit_type.required'=>'Please select all apartment block\'s type.'
 			]);
 
 			if($v->error) return $v->msg;
@@ -180,11 +180,11 @@ class AjaxController extends Controller{
 
 			foreach($req->blocks as $row){
 
-				model('ApartmentBlock')::create([
+				model('ApartmentUnit')::create([
 					'app_id'=>$auth_app->id,
 					'apartment_id'=>$apartment->id,
-					'block_type_id'=>$row['block_type'],
-					'block_name'=>isset($row['block_name'])?$row['block_name']:NULL,
+					'unit_type_id'=>$row['unit_type'],
+					'unit_name'=>isset($row['unit_name'])?$row['unit_name']:NULL,
 					'is_rental'=>(isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
 					'creator_id'=>$auth_user->id
 				]);
