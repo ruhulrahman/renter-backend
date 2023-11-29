@@ -15,7 +15,7 @@ class AjaxController extends Controller{
 		$auth_user=$req->user();
 		$auth_app=$auth_user->app;
 		$carbon=new Carbon;
-		$default_per_page = 50;
+		$default_per_page = 2;
 
 		if($name == "auth_user_info"){
 
@@ -86,6 +86,17 @@ class AjaxController extends Controller{
 
 			return res_msg('Apartments data to show on dashboard', 200, [
 				'dashboard_apartments'=>$apartments
+			]);
+
+		} else if ($name=="get_unit_list_by_apertment_id") {
+
+			$list = model('ApartmentUnit')::with('apartment')->where([
+				'apartment_id' => $req->apartment_id
+			])->latest()
+            ->paginate($default_per_page);
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list
 			]);
 
 		}
