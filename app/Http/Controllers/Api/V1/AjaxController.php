@@ -93,7 +93,7 @@ class AjaxController extends Controller{
 			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
 
 			$query = model('ApartmentUnit')::with('apartment')->where([
-				'apartment_id' => $req->apartment_id
+				'apartment_id' => $apartment->id
             ]);
 
             if ($req->unit_name) {
