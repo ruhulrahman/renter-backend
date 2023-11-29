@@ -92,9 +92,15 @@ class AjaxController extends Controller{
 
 			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
 
-			$list = model('ApartmentUnit')::with('apartment')->where([
+			$query = model('ApartmentUnit')::with('apartment')->where([
 				'apartment_id' => $req->apartment_id
-			])->latest()
+            ]);
+
+            if ($req->unit_name) {
+                $query->where('unit_name', 'like', "%$req->unit_name%");
+            }
+
+            $list = $query->latest()
             ->paginate($default_per_page);
 
 			return res_msg('Fetch data list', 200, [
