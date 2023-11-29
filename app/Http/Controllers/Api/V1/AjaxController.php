@@ -88,6 +88,57 @@ class AjaxController extends Controller{
 				'dashboard_apartments'=>$apartments
 			]);
 
+		}elseif($name=="get_apartment_edit_data"){
+
+			$hashids=hashids($req->hashids, FALSE);
+			$apartment=model('Apartment')::with('address', 'blocks')->find($hashids[0]);
+
+			if(empty($apartment)){
+				return res_msg('Invalid apartment information', 403);
+			}			
+
+			$form_data=[
+				'id'=>$apartment->id,
+				'name'=>$apartment->name,
+				'owner_type'=>$apartment->owner_type_id,
+				'address_id'=>$apartment->address_id,
+				'address'=>[
+					'address'=>'',
+					'country'=>NULL,
+					'district'=>'',
+					'city'=>'',
+					'postal_code'=>''
+				],
+				'blocks'=>[]
+			];
+
+			if($apartment->address) $addr=$apartment->address;
+
+			if(isset($addr)){
+				$form_data['address']=[
+					'id'=>$addr->id,
+					'address'=>$addr->address,
+					'country'=>$addr->country_id,
+					'district'=>$addr->district,
+					'city'=>$addr->city,
+					'postal_code'=>$addr->postal_code
+				];
+			}
+
+			foreach($apartment->blocks as $block){
+
+				$row_block=[
+					'block_type'=>$block->block_type_id,
+					'block_name'=>$block->block_name,
+					'is_rental'=>$block->is_rental?TRUE:FALSE
+				];
+
+				array_push($form_data['blocks'], $row_block);
+
+			}
+
+			return res_msg('Apartment related edit data', 200, $form_data);
+
 		} else if ($name=="get_unit_list_by_apertment_id") {
 
 			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
@@ -168,13 +219,14 @@ class AjaxController extends Controller{
 			if($req->address_id){
 
 				$addr=model('Address')::find($req->address_id);
+				$req_addr=$req->address;
 
 				$addr->fill([
-					'address'=>$req->address,
-					'district'=>$req->district,
-					'city'=>$req->city,
-					'postal_code'=>$req->postal_code,
-					'country_id'=>$req->country
+					'address'=>empty($req_addr['address'])?NULL:$req_addr['address'],
+					'district'=>empty($req_addr['district'])?NULL:$req_addr['district'],
+					'city'=>empty($req_addr['city'])?NULL:$req_addr['city'],
+					'postal_code'=>empty($req_addr['postal_code'])?NULL:$req_addr['postal_code'],
+					'country_id'=>empty($req_addr['country'])?NULL:$req_addr['country']
 				]);
 
 				$addr->update();
@@ -188,7 +240,7 @@ class AjaxController extends Controller{
 					'district'=>empty($req_addr['district'])?NULL:$req_addr['district'],
 					'city'=>empty($req_addr['city'])?NULL:$req_addr['city'],
 					'postal_code'=>empty($req_addr['postal_code'])?NULL:$req_addr['postal_code'],
-					'country_id'=>empty($req_addr['country_id'])?NULL:$req_addr['country_id']
+					'country_id'=>empty($req_addr['country'])?NULL:$req_addr['country']
 				]);
 
 				$apartment->address_id=$addr->id;
