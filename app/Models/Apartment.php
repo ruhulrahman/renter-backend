@@ -19,4 +19,8 @@ class Apartment extends Model{
         return $this->hasMany(ApartmentBlock::class, 'apartment_id');
     }
 
+    public function address(){
+        return $this->belongsTo(Address::class, 'address_id');
+    }
+
 }
