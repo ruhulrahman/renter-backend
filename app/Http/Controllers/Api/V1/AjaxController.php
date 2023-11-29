@@ -15,7 +15,7 @@ class AjaxController extends Controller{
 		$auth_user=$req->user();
 		$auth_app=$auth_user->app;
 		$carbon=new Carbon;
-		$default_per_page = 50;
+		$default_per_page = 2;
 
 		if($name == "auth_user_info"){
 
@@ -59,11 +59,11 @@ class AjaxController extends Controller{
 		}elseif($name=="apartment_form_init_data"){
 
             $owner_types=get_statuses('apartment_owner_types');
-            $apartment_block_types=get_statuses('apartment_block_types');
+            $apartment_unit_types=get_statuses('apartment_unit_types');
 
             return res_msg('Apartment form init data', 200, [
                 'owner_types'=>$owner_types,
-				'apartment_block_types'=>$apartment_block_types
+				'apartment_unit_types'=>$apartment_unit_types
             ]);
 
         }elseif($name=="get_countries"){
@@ -139,6 +139,26 @@ class AjaxController extends Controller{
 
 			return res_msg('Apartment related edit data', 200, $form_data);
 
+		} else if ($name=="get_unit_list_by_apertment_id") {
+
+			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
+
+			$query = model('ApartmentUnit')::with('apartment')->where([
+				'apartment_id' => $req->apartment_id
+            ]);
+
+            if ($req->unit_name) {
+                $query->where('unit_name', 'like', "%$req->unit_name%");
+            }
+
+            $list = $query->latest()
+            ->paginate($default_per_page);
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+				'apartment' => $apartment,
+			]);
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);
@@ -149,7 +169,7 @@ class AjaxController extends Controller{
 
 		$auth_user = $req->user();
 		$auth_app=$auth_user->app;
-		$carbon = new Carbon;        
+		$carbon = new Carbon;
 
 		if($name=="test"){
 
@@ -163,11 +183,11 @@ class AjaxController extends Controller{
 				'owner_type'=>'required|exists:statuses,id',
 				'address_id'=>'nullable|exists:addresses,id',
 				'blocks'=>'nullable|array',
-				'blocks.*.block_type'=>'required|exists:statuses,id',
-				'blocks.*.block_name'=>'nullable|string|max:255',
+				'blocks.*.unit_type'=>'required|exists:statuses,id',
+				'blocks.*.unit_name'=>'nullable|string|max:255',
 			],[
 				'name.required'=>'The apartment name field is required.',
-				'blocks.*.block_type.required'=>'Please select all apartment block\'s type.'
+				'blocks.*.unit_type.required'=>'Please select all apartment block\'s type.'
 			]);
 
 			if($v->error) return $v->msg;
@@ -232,11 +252,11 @@ class AjaxController extends Controller{
 
 			foreach($req->blocks as $row){
 
-				model('ApartmentBlock')::create([
+				model('ApartmentUnit')::create([
 					'app_id'=>$auth_app->id,
 					'apartment_id'=>$apartment->id,
-					'block_type_id'=>$row['block_type'],
-					'block_name'=>isset($row['block_name'])?$row['block_name']:NULL,
+					'unit_type_id'=>$row['unit_type'],
+					'unit_name'=>isset($row['unit_name'])?$row['unit_name']:NULL,
 					'is_rental'=>(isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
 					'creator_id'=>$auth_user->id
 				]);

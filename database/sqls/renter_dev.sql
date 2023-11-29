@@ -64,8 +64,8 @@ CREATE TABLE IF NOT EXISTS `apartment_blocks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `app_id` int(10) unsigned NOT NULL,
   `apartment_id` int(10) unsigned NOT NULL,
-  `block_type_id` int(10) unsigned NOT NULL,
-  `block_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `unit_type_id` int(10) unsigned NOT NULL,
+  `unit_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_rental` tinyint(1) NOT NULL DEFAULT '0',
   `creator_id` int(10) unsigned DEFAULT NULL,
   `editor_id` int(10) unsigned DEFAULT NULL,
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS `apartment_blocks` (
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Dumping data for table renter_dev.apartment_blocks: ~4 rows (approximately)
-INSERT INTO `apartment_blocks` (`id`, `app_id`, `apartment_id`, `block_type_id`, `block_name`, `is_rental`, `creator_id`, `editor_id`, `created_at`, `updated_at`) VALUES
+INSERT INTO `apartment_blocks` (`id`, `app_id`, `apartment_id`, `unit_type_id`, `unit_name`, `is_rental`, `creator_id`, `editor_id`, `created_at`, `updated_at`) VALUES
 	(1, 1, 1, 5, '1A', 1, 1, NULL, '2023-11-23 06:33:53', '2023-11-23 06:33:53'),
 	(2, 1, 1, 7, 'G1', 0, 1, NULL, '2023-11-23 06:33:53', '2023-11-23 06:33:53'),
 	(3, 1, 2, 5, '1A', 1, 1, NULL, '2023-11-24 04:27:59', '2023-11-24 04:27:59'),
@@ -566,9 +566,9 @@ INSERT INTO `statuses` (`id`, `status_group_id`, `name`, `code`, `value`, `data`
 	(2, 1, 'Admin', 'user_type_admin', NULL, NULL, 2, 1, 1, NULL, NULL),
 	(3, 2, 'Sole Ownership', 'apartment_owner_type_sole_ownership', NULL, NULL, 1, 1, 1, NULL, NULL),
 	(4, 2, 'Joint Ownership', 'apartment_owner_type_join_ownership', NULL, NULL, 2, 1, 1, NULL, NULL),
-	(5, 3, 'Flat', 'apartment_block_type_flat', NULL, NULL, 1, 1, 1, NULL, NULL),
-	(6, 3, 'Room', 'apartment_block_type_room', NULL, NULL, 2, 1, 1, NULL, NULL),
-	(7, 3, 'Garage', 'apartment_block_type_garage', NULL, NULL, 2, 1, 1, NULL, NULL);
+	(5, 3, 'Flat', 'apartment_unit_type_flat', NULL, NULL, 1, 1, 1, NULL, NULL),
+	(6, 3, 'Room', 'apartment_unit_type_room', NULL, NULL, 2, 1, 1, NULL, NULL),
+	(7, 3, 'Garage', 'apartment_unit_type_garage', NULL, NULL, 2, 1, 1, NULL, NULL);
 
 -- Dumping structure for table renter_dev.status_groups
 DROP TABLE IF EXISTS `status_groups`;
@@ -587,7 +587,7 @@ CREATE TABLE IF NOT EXISTS `status_groups` (
 INSERT INTO `status_groups` (`id`, `name`, `code`, `active`, `created_at`, `updated_at`) VALUES
 	(1, 'User Types', 'user_types', 1, NULL, NULL),
 	(2, 'Apartment Owner Types', 'apartment_owner_types', 1, NULL, NULL),
-	(3, 'Apartment Block Types', 'apartment_block_types', 1, NULL, NULL);
+	(3, 'Apartment Block Types', 'apartment_unit_types', 1, NULL, NULL);
 
 -- Dumping structure for table renter_dev.tenancy_agreements
 DROP TABLE IF EXISTS `tenancy_agreements`;

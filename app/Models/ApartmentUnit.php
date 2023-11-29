@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ApartmentUnit extends Model{
+
+    protected $guarded=['id'];
+    protected $with=['unit_type', 'floor'];
+
+    public function app(){
+        return $this->belongsTo(Application::class, 'app_id');
+    }
+
+    public function apartment(){
+        return $this->belongsTo(Apartment::class, 'apartment_id');
+    }
+
+    public function unit_type(){
+        return $this->belongsTo(Status::class, 'unit_type_id');
+    }
+
+    public function floor(){
+        return $this->belongsTo(Status::class, 'floor_id');
+    }
+
+    public function creator(){
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+
+}

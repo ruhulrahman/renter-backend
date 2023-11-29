@@ -7,5 +7,34 @@ use Illuminate\Database\Eloquent\Model;
 
 class Rent extends Model
 {
-    use HasFactory;
+    protected $guarded=['id'];
+
+    public function app(){
+        return $this->belongsTo(Application::class, 'app_id');
+    }
+
+    public function apartment(){
+        return $this->belongsTo(Apartment::class, 'apartment_id');
+    }
+
+    public function apartment_block(){
+        return $this->belongsTo(ApartmentUnit::class, 'apartment_block_id');
+    }
+
+    public function tenancy_agreement(){
+        return $this->belongsTo(TenancyAgreement::class, 'tenancy_agreement_id');
+    }
+
+    public function payment_status(){
+        return $this->belongsTo(Status::class, 'payment_status_id');
+    }
+
+    public function payment_method(){
+        return $this->belongsTo(Status::class, 'payment_method_id');
+    }
+
+    public function creator(){
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+
 }
