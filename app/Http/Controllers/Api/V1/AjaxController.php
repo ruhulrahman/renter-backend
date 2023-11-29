@@ -90,13 +90,16 @@ class AjaxController extends Controller{
 
 		} else if ($name=="get_unit_list_by_apertment_id") {
 
+			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
+
 			$list = model('ApartmentUnit')::with('apartment')->where([
 				'apartment_id' => $req->apartment_id
 			])->latest()
             ->paginate($default_per_page);
 
 			return res_msg('Fetch data list', 200, [
-				'list' => $list
+				'list' => $list,
+				'apartment' => $apartment,
 			]);
 
 		}

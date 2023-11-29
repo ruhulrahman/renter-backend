@@ -14,12 +14,16 @@ class Apartment extends Model{
         return $this->belongsTo(Application::class, 'app_id');
     }
 
-    public function blocks(){
-        return $this->hasMany(ApartmentUnit::class, 'apartment_id');
-    }
-
     public function owner_type(){
         return $this->belongsTo(Status::class, 'owner_type_id');
+    }
+
+    public function address(){
+        return $this->belongsTo(Address::class, 'address_id');
+    }
+
+    public function units(){
+        return $this->hasMany(ApartmentUnit::class, 'apartment_id');
     }
 
     public function creator(){
