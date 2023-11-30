@@ -30,8 +30,4 @@ class Apartment extends Model{
         return $this->belongsTo(User::class, 'creator_id');
     }
 
-    public function address(){
-        return $this->belongsTo(Address::class, 'address_id');
-    }
-
 }

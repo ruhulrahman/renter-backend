@@ -552,7 +552,9 @@ else{
 			'active'=>1
 		])->whereHas('group', function($q)use($group_code){
 			$q->where('code', $group_code);
-		})->orderBy('serial')->get();
+		})->orderBy('serial')
+        ->select('*', 'name as label')
+        ->get();
 
 	}
 

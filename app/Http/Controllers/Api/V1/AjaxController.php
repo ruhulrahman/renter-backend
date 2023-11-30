@@ -95,7 +95,7 @@ class AjaxController extends Controller{
 
 			if(empty($apartment)){
 				return res_msg('Invalid apartment information', 403);
-			}			
+			}
 
 			$form_data=[
 				'id'=>$apartment->id,
