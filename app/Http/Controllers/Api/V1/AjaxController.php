@@ -56,7 +56,23 @@ class AjaxController extends Controller{
 				'permissions' => $permissions,
 			]);
 
-		}elseif($name=="apartment_form_init_data"){
+		}if($name == "get_common_dropdown_list"){
+
+            $dropdowns = new \stdClass;
+
+			$dropdowns->userTypes = get_statuses('user_types');
+			$dropdowns->apartmentOwnerTypes = get_statuses('apartment_owner_types');
+			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
+			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
+			$dropdowns->stackeholderTypes = get_statuses('stackeholder_types');
+			$dropdowns->stackeholderTypes = get_statuses('stackeholder_types');
+			$dropdowns->floorList = get_statuses('floor_list');
+
+			return res_msg('Common dropdown list', 200, [
+                'dropdowns' => $dropdowns
+			]);
+
+		} else if($name=="apartment_form_init_data"){
 
             $owner_types=get_statuses('apartment_owner_types');
             $apartment_unit_types=get_statuses('apartment_unit_types');
@@ -264,6 +280,32 @@ class AjaxController extends Controller{
 			}
 
 			return res_msg($msg);
+
+		}elseif($name=="store_apartment_unit_data"){
+
+			$v=validate_ajax_v2([
+				'unit_type_id'=>'required|exists:statuses,id',
+				'unit_name'=>'nullable|string|max:255',
+			],[
+                'unit_type_id.required'=>'Please select apartment unit type.',
+				'unit_name.required'=>'The unit name field is required.',
+			]);
+
+			if($v->error) return $v->msg;
+
+            info($req->all());
+
+            // model('ApartmentUnit')::create([
+            //     'app_id' => $auth_app->id,
+            //     'apartment_id' => $apartment->id,
+            //     'unit_type_id' => $row['unit_type'],
+            //     'unit_name' => isset($row['unit_name'])?$row['unit_name']:NULL,
+            //     'is_rental' => (isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
+            //     'creator_id' => $auth_user->id
+            // ]);
+
+
+			return res_msg('Apartment Unit data has been saved successfully');
 
 		}
 
