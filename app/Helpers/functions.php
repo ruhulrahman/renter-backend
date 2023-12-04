@@ -553,7 +553,7 @@ else{
 		])->whereHas('group', function($q)use($group_code){
 			$q->where('code', $group_code);
 		})->orderBy('serial')
-        ->select('*', 'name as label')
+        ->select('*', 'id as value', 'name as label')
         ->get();
 
 	}
