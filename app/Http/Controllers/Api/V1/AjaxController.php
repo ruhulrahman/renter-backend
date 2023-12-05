@@ -56,7 +56,23 @@ class AjaxController extends Controller{
 				'permissions' => $permissions,
 			]);
 
-		}elseif($name=="apartment_form_init_data"){
+		}if($name == "get_common_dropdown_list"){
+
+            $dropdowns = new \stdClass;
+
+			$dropdowns->userTypes = get_statuses('user_types');
+			$dropdowns->apartmentOwnerTypes = get_statuses('apartment_owner_types');
+			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
+			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
+			$dropdowns->stackeholderTypes = get_statuses('stackeholder_types');
+			$dropdowns->stackeholderTypes = get_statuses('stackeholder_types');
+			$dropdowns->floorList = get_statuses('floor_list');
+
+			return res_msg('Common dropdown list', 200, [
+                'dropdowns' => $dropdowns
+			]);
+
+		} else if($name=="apartment_form_init_data"){
 
             $owner_types=get_statuses('apartment_owner_types');
             $apartment_unit_types=get_statuses('apartment_unit_types');
@@ -264,6 +280,34 @@ class AjaxController extends Controller{
 			}
 
 			return res_msg($msg);
+
+		}elseif($name=="store_apartment_unit_data"){
+
+			$v=validate_ajax_v2([
+				'unit_type_id'=>'required|exists:statuses,id',
+				'floor_id'=>'required|exists:statuses,id',
+				'unit_name'=>'nullable|string|max:255',
+			],[
+                'unit_type_id.required'=>'Please select apartment unit type',
+				'unit_name.required'=>'The unit name field is required',
+                'floor_id.required'=>'Please select a floor',
+			]);
+
+			if($v->error) return $v->msg;
+
+            model('ApartmentUnit')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $req->apartment_id,
+                'floor_id' => $req->floor_id,
+                'unit_type_id' => $req->unit_type_id,
+                'unit_name' => $req->unit_name ? $req->unit_name : NULL,
+                'square_feet' => $req->square_feet ? $req->square_feet : NULL,
+                'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                'creator_id' => $auth_user->id
+            ]);
+
+
+			return res_msg('Apartment Unit data has been saved successfully');
 
 		}
 
