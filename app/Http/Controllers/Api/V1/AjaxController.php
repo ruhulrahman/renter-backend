@@ -285,24 +285,26 @@ class AjaxController extends Controller{
 
 			$v=validate_ajax_v2([
 				'unit_type_id'=>'required|exists:statuses,id',
+				'floor_id'=>'required|exists:statuses,id',
 				'unit_name'=>'nullable|string|max:255',
 			],[
-                'unit_type_id.required'=>'Please select apartment unit type.',
-				'unit_name.required'=>'The unit name field is required.',
+                'unit_type_id.required'=>'Please select apartment unit type',
+				'unit_name.required'=>'The unit name field is required',
+                'floor_id.required'=>'Please select a floor',
 			]);
 
 			if($v->error) return $v->msg;
 
-            info($req->all());
-
-            // model('ApartmentUnit')::create([
-            //     'app_id' => $auth_app->id,
-            //     'apartment_id' => $apartment->id,
-            //     'unit_type_id' => $row['unit_type'],
-            //     'unit_name' => isset($row['unit_name'])?$row['unit_name']:NULL,
-            //     'is_rental' => (isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
-            //     'creator_id' => $auth_user->id
-            // ]);
+            model('ApartmentUnit')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $req->apartment_id,
+                'floor_id' => $req->floor_id,
+                'unit_type_id' => $req->unit_type_id,
+                'unit_name' => $req->unit_name ? $req->unit_name : NULL,
+                'square_feet' => $req->square_feet ? $req->square_feet : NULL,
+                'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                'creator_id' => $auth_user->id
+            ]);
 
 
 			return res_msg('Apartment Unit data has been saved successfully');
