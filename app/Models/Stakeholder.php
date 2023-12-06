@@ -7,5 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Stakeholder extends Model
 {
-    use HasFactory;
+    protected $guarded = ['id'];
+
+    public function address(){
+        return $this->belongsTo(Address::class, 'address_id');
+    }
 }

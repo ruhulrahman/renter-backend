@@ -60,6 +60,7 @@ class AjaxController extends Controller{
 
             $dropdowns = new \stdClass;
 
+			$dropdowns->countryList = model('Country')::select('*', 'id as value', 'name as label')->get();
 			$dropdowns->userTypes = get_statuses('user_types');
 			$dropdowns->apartmentOwnerTypes = get_statuses('apartment_owner_types');
 			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
@@ -175,6 +176,35 @@ class AjaxController extends Controller{
 				'apartment' => $apartment,
 			]);
 
+		} else if ($name=="get_stakeholder_list") {
+
+            $house_owner_status = get_status('stackholder_type_house_owner');
+            $tenant_status = get_status('stackholder_type_renter');
+
+			$query = model('Stakeholder')::where('app_id', $auth_app->id);
+
+			$ownerList = (clone $query)->where('type_id', $house_owner_status->id)
+            ->select('id', 'name', 'id as value', 'name as label')->get();
+
+			$tenantList = (clone $query)->where('type_id', $tenant_status->id)
+            ->select('id', 'name', 'id as value', 'name as label')->get();
+
+			return res_msg('Fetch data list', 200, [
+				'ownerList' => $ownerList,
+				'tenantList' => $tenantList,
+			]);
+
+		} else if ($name=="get_apartment_renter_list") {
+
+            $renter_status = get_status('stackholder_type_renter');
+
+			$list = model('Stakeholder')::where('type_id', $renter_status->id)
+            ->select('id', 'name', 'id as value', 'name as label')->get();
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+			]);
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);
@@ -284,13 +314,17 @@ class AjaxController extends Controller{
 		}elseif($name=="store_apartment_unit_data"){
 
 			$v=validate_ajax_v2([
+				'owner_id'=>'required|exists:stakeholders,id',
 				'unit_type_id'=>'required|exists:statuses,id',
 				'floor_id'=>'required|exists:statuses,id',
 				'unit_name'=>'nullable|string|max:255',
+				'tenant_id'=>'required|exists:stakeholders,id',
 			],[
+                'owner_id.required'=>'Please select at least one apartment owner',
                 'unit_type_id.required'=>'Please select apartment unit type',
 				'unit_name.required'=>'The unit name field is required',
                 'floor_id.required'=>'Please select a floor',
+                'tenant_id.required'=>'Please select tenant',
 			]);
 
 			if($v->error) return $v->msg;
@@ -308,6 +342,61 @@ class AjaxController extends Controller{
 
 
 			return res_msg('Apartment Unit data has been saved successfully');
+
+		}elseif($name=="store_stock_holder_data_data"){
+
+			$v=validate_ajax_v2([
+				'name'=>'string|max:255',
+				// 'type_id'=>'required|exists:statuses,id',
+			],[
+				'name.required'=>'The name field is required',
+                // 'type_id.required'=>'Type id is missing',
+			]);
+
+			if($v->error) return $v->msg;
+
+            if ($req->stackholder_type == 'owner') {
+                $stackHolderStatus = get_status('stackholder_type_house_owner');
+            } else {
+                $stackHolderStatus = get_status('stackholder_type_renter');
+            }
+
+            $stackHolder = model('Stakeholder')::create([
+                'app_id' => $auth_app->id,
+                'name' => $req->name,
+                'type_id' => $stackHolderStatus->id,
+                'phone_country_id' => $req->phone_country_id ? $req->phone_country_id : NULL,
+                'phone' => $req->phone ? $req->phone : NULL,
+                'email' => $req->email ? $req->email : NULL,
+                'nid' => $req->nid ? $req->nid : NULL,
+                'country_id' => $req->emg_phone_country_id ? $req->country_id : NULL,
+                'emg_phone' => $req->emg_phone ? $req->emg_phone : NULL,
+                'emg_email' => $req->emg_email ? $req->emg_email : NULL,
+                'creator_id' => $auth_user->id
+            ]);
+
+            if ($req->has_address == 'true') {
+
+                $address = model('Address')::create([
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                    'care_of' => $req->care_of ? $req->care_of : NULL,
+                    'address' => $req->address ? $req->address : NULL,
+                    'district' => $req->district ? $req->district : NULL,
+                    'city' => $req->city ? $req->city : NULL,
+                    'postal_code' => $req->postal_code ? $req->postal_code : NULL,
+                    'country_id' => $req->country_id ? $req->country_id : NULL,
+                    'latitude' => $req->latitude ? $req->latitude : NULL,
+                    'longitude' => $req->longitude ? $req->longitude : NULL,
+                ]);
+
+                $stackHolder->address_id = $address->id;
+                $stackHolder->save();
+            }
+
+			return res_msg('Data has been saved successfully', 200, [
+                'stack_holder_id' => $stackHolder->id
+            ]);
 
 		}
 
