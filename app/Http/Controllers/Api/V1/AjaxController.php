@@ -160,7 +160,7 @@ class AjaxController extends Controller{
 
 			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
 
-			$query = model('ApartmentUnit')::with('apartment')->where([
+			$query = model('ApartmentUnit')::with('apartment', 'unit_type', 'floor')->where([
 				'apartment_id' => $apartment->id
             ]);
 
@@ -369,7 +369,7 @@ class AjaxController extends Controller{
                 'phone' => $req->phone ? $req->phone : NULL,
                 'email' => $req->email ? $req->email : NULL,
                 'nid' => $req->nid ? $req->nid : NULL,
-                'country_id' => $req->emg_phone_country_id ? $req->country_id : NULL,
+                'emg_phone_country_id' => $req->emg_phone_country_id ? $req->emg_phone_country_id : NULL,
                 'emg_phone' => $req->emg_phone ? $req->emg_phone : NULL,
                 'emg_email' => $req->emg_email ? $req->emg_email : NULL,
                 'creator_id' => $auth_user->id
