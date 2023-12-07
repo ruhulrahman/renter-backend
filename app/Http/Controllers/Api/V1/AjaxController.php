@@ -221,7 +221,7 @@ class AjaxController extends Controller{
 
 			return res_msg('Working...');
 
-		}elseif($name=="add_edit_apartment"){
+		} else if ($name=="add_edit_apartment"){
 
 			$v=validate_ajax([
 				'id'=>'nullable|exists:apartments',
@@ -311,7 +311,7 @@ class AjaxController extends Controller{
 
 			return res_msg($msg);
 
-		}elseif($name=="store_apartment_unit_data"){
+		} else if ($name=="store_apartment_unit_data"){
 
 			$v=validate_ajax_v2([
 				'owner_id'=>'required|exists:stakeholders,id',
@@ -343,7 +343,7 @@ class AjaxController extends Controller{
 
 			return res_msg('Apartment Unit data has been saved successfully');
 
-		}elseif($name=="store_stock_holder_data_data"){
+		} else if ($name=="store_stock_holder_data_data"){
 
 			$v=validate_ajax_v2([
 				'name'=>'string|max:255',
@@ -397,6 +397,22 @@ class AjaxController extends Controller{
 			return res_msg('Data has been saved successfully', 200, [
                 'stack_holder_id' => $stackHolder->id
             ]);
+
+		} else if ($name=="delete_apartment_unit_data"){
+
+			$v=validate_ajax_v2([
+				'id'=>'required|exists:apartment_units,id',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->id);
+
+            if ($apartmentUnit) {
+                $apartmentUnit->delete();
+            }
+
+			return res_msg('Data has been deleted successfully');
 
 		}
 
