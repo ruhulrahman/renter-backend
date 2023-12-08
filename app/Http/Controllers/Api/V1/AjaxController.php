@@ -15,7 +15,7 @@ class AjaxController extends Controller{
 		$auth_user=$req->user();
 		$auth_app=$auth_user->app;
 		$carbon=new Carbon;
-		$default_per_page = 2;
+		$default_per_page = 10;
 
 		if($name == "auth_user_info"){
 
@@ -205,6 +205,14 @@ class AjaxController extends Controller{
 				'list' => $list,
 			]);
 
+		} else if ($name=="get_apartment_unit_by_id") {
+
+			$data = model('ApartmentUnit')::find($req->id);
+
+			return res_msg('Fetch data list', 200, [
+				'data' => $data,
+			]);
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);
@@ -342,6 +350,39 @@ class AjaxController extends Controller{
 
 
 			return res_msg('Apartment Unit data has been saved successfully');
+
+		} else if ($name=="update_apartment_unit_data"){
+
+			$v=validate_ajax_v2([
+				'owner_id'=>'required|exists:stakeholders,id',
+				'unit_type_id'=>'required|exists:statuses,id',
+				'floor_id'=>'required|exists:statuses,id',
+				'unit_name'=>'nullable|string|max:255',
+				'tenant_id'=>'required|exists:stakeholders,id',
+			],[
+                'owner_id.required'=>'Please select at least one apartment owner',
+                'unit_type_id.required'=>'Please select apartment unit type',
+				'unit_name.required'=>'The unit name field is required',
+                'floor_id.required'=>'Please select a floor',
+                'tenant_id.required'=>'Please select tenant',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->id);
+            if ($apartmentUnit) {
+
+                $apartmentUnit->update([
+                    'floor_id' => $req->floor_id,
+                    'unit_type_id' => $req->unit_type_id,
+                    'unit_name' => $req->unit_name ? $req->unit_name : NULL,
+                    'square_feet' => $req->square_feet ? $req->square_feet : NULL,
+                    'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                    'editor_id' => $auth_user->id
+                ]);
+            }
+
+			return res_msg('Data has been updated successfully');
 
 		} else if ($name=="store_stock_holder_data_data"){
 
