@@ -26,6 +26,14 @@ class ApartmentUnit extends Model{
         return $this->belongsTo(Status::class, 'floor_id');
     }
 
+    public function current_tenant(){
+        return $this->belongsTo(Stakeholder::class, 'current_tenant_id');
+    }
+
+    public function owners(){
+        return $this->hasMany(ApartmentOwner::class, 'unit_id');
+    }
+
     public function creator(){
         return $this->belongsTo(User::class, 'creator_id');
     }

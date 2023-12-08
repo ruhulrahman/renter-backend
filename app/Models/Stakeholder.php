@@ -12,4 +12,8 @@ class Stakeholder extends Model
     public function address(){
         return $this->belongsTo(Address::class, 'address_id');
     }
+
+    public function type(){
+        return $this->belongsTo(Status::class, 'type_id');
+    }
 }

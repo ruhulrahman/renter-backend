@@ -160,7 +160,12 @@ class AjaxController extends Controller{
 
 			$apartment = model('Apartment')::with('address')->find($req->apartment_id);
 
-			$query = model('ApartmentUnit')::with('apartment', 'unit_type', 'floor')->where([
+			$query = model('ApartmentUnit')::with(
+                'apartment',
+                'unit_type',
+                'floor',
+                'current_tenant',
+            )->where([
 				'apartment_id' => $apartment->id
             ]);
 
@@ -170,6 +175,30 @@ class AjaxController extends Controller{
 
             $list = $query->latest()
             ->paginate($default_per_page);
+
+            foreach($list as $item) {
+                $ower_ids = model('ApartmentOwner')::where('unit_id', $item->id)->pluck('owner_id');
+                $item->owners = model('Stakeholder')::whereIn('id', $ower_ids)->select('id', 'name')->get();
+
+                foreach($item->owners as $ower_row) {
+                    $ower_row->initials = avatar_text($ower_row->name);
+                    $ower_row->color = 'h-purple';
+                }
+
+                // $newOwersArray = [];
+
+                // foreach($item->owners as $ower_row) {
+                //     $owner = [];
+                //     $owner['id'] = $ower_row->owner_id;
+                //     $owner['initials'] = $ower_row->owner->name;
+                //     $owner['color'] = 'info';
+
+                //     array_push($newOwersArray, $owner);
+                // }
+
+                // $item->owners_list = $newOwersArray;
+                // $item->owners = $item->owners_list;
+            }
 
 			return res_msg('Fetch data list', 200, [
 				'list' => $list,
@@ -319,71 +348,6 @@ class AjaxController extends Controller{
 
 			return res_msg($msg);
 
-		} else if ($name=="store_apartment_unit_data"){
-
-			$v=validate_ajax_v2([
-				'owner_id'=>'required|exists:stakeholders,id',
-				'unit_type_id'=>'required|exists:statuses,id',
-				'floor_id'=>'required|exists:statuses,id',
-				'unit_name'=>'nullable|string|max:255',
-				'tenant_id'=>'required|exists:stakeholders,id',
-			],[
-                'owner_id.required'=>'Please select at least one apartment owner',
-                'unit_type_id.required'=>'Please select apartment unit type',
-				'unit_name.required'=>'The unit name field is required',
-                'floor_id.required'=>'Please select a floor',
-                'tenant_id.required'=>'Please select tenant',
-			]);
-
-			if($v->error) return $v->msg;
-
-            model('ApartmentUnit')::create([
-                'app_id' => $auth_app->id,
-                'apartment_id' => $req->apartment_id,
-                'floor_id' => $req->floor_id,
-                'unit_type_id' => $req->unit_type_id,
-                'unit_name' => $req->unit_name ? $req->unit_name : NULL,
-                'square_feet' => $req->square_feet ? $req->square_feet : NULL,
-                'is_rental' => $req->is_rental == 'true' ? 1 : 0,
-                'creator_id' => $auth_user->id
-            ]);
-
-
-			return res_msg('Apartment Unit data has been saved successfully');
-
-		} else if ($name=="update_apartment_unit_data"){
-
-			$v=validate_ajax_v2([
-				'owner_id'=>'required|exists:stakeholders,id',
-				'unit_type_id'=>'required|exists:statuses,id',
-				'floor_id'=>'required|exists:statuses,id',
-				'unit_name'=>'nullable|string|max:255',
-				'tenant_id'=>'required|exists:stakeholders,id',
-			],[
-                'owner_id.required'=>'Please select at least one apartment owner',
-                'unit_type_id.required'=>'Please select apartment unit type',
-				'unit_name.required'=>'The unit name field is required',
-                'floor_id.required'=>'Please select a floor',
-                'tenant_id.required'=>'Please select tenant',
-			]);
-
-			if($v->error) return $v->msg;
-
-            $apartmentUnit = model('ApartmentUnit')::find($req->id);
-            if ($apartmentUnit) {
-
-                $apartmentUnit->update([
-                    'floor_id' => $req->floor_id,
-                    'unit_type_id' => $req->unit_type_id,
-                    'unit_name' => $req->unit_name ? $req->unit_name : NULL,
-                    'square_feet' => $req->square_feet ? $req->square_feet : NULL,
-                    'is_rental' => $req->is_rental == 'true' ? 1 : 0,
-                    'editor_id' => $auth_user->id
-                ]);
-            }
-
-			return res_msg('Data has been updated successfully');
-
 		} else if ($name=="store_stock_holder_data_data"){
 
 			$v=validate_ajax_v2([
@@ -438,6 +402,97 @@ class AjaxController extends Controller{
 			return res_msg('Data has been saved successfully', 200, [
                 'stack_holder_id' => $stackHolder->id
             ]);
+
+		} else if ($name=="store_apartment_unit_data"){
+
+			$v=validate_ajax_v2([
+				'apartment_id'=>'required',
+				'owner_ids'=>'required|array',
+				'unit_type_id'=>'required|exists:statuses,id',
+				'floor_id'=>'required|exists:statuses,id',
+				'unit_name'=>'nullable|string|max:255',
+				'current_tenant_id'=>'required|exists:stakeholders,id',
+			],[
+                'apartment_id.required'=>'apartment_id is missing',
+                'owner_id.required'=>'Please select at least one apartment owner',
+                'unit_type_id.required'=>'Please select apartment unit type',
+				'unit_name.required'=>'The unit name field is required',
+                'floor_id.required'=>'Please select a floor',
+                'current_tenant_id.required'=>'Please select tenant',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $req->apartment_id,
+                'floor_id' => $req->floor_id,
+                'unit_type_id' => $req->unit_type_id,
+                'unit_name' => $req->unit_name ? $req->unit_name : NULL,
+                'square_feet' => $req->square_feet ? $req->square_feet : 0,
+                'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                'current_tenant_id' => $req->current_tenant_id,
+                'creator_id' => $auth_user->id
+            ]);
+
+            foreach($req->owner_ids as $owner_id) {
+
+                model('ApartmentOwner')::create([
+                    'app_id' => $auth_app->id,
+                    'apartment_id' => $req->apartment_id,
+                    'unit_id' => $apartmentUnit->id,
+                    'owner_id' => $owner_id,
+                ]);
+            }
+
+
+			return res_msg('Apartment Unit data has been saved successfully');
+
+		} else if ($name=="update_apartment_unit_data"){
+
+			$v=validate_ajax_v2([
+				'owner_ids'=>'required|array',
+				'unit_type_id'=>'required|exists:statuses,id',
+				'floor_id'=>'required|exists:statuses,id',
+				'unit_name'=>'nullable|string|max:255',
+				'current_tenant_id'=>'required|exists:stakeholders,id',
+			],[
+                'owner_ids.required'=>'Please select at least one apartment owner',
+                'unit_type_id.required'=>'Please select apartment unit type',
+				'unit_name.required'=>'The unit name field is required',
+                'floor_id.required'=>'Please select a floor',
+                'current_tenant_id.required'=>'Please select tenant',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->id);
+            if ($apartmentUnit) {
+
+                $apartmentUnit->update([
+                    'floor_id' => $req->floor_id,
+                    'unit_type_id' => $req->unit_type_id,
+                    'unit_name' => $req->unit_name ? $req->unit_name : NULL,
+                    'square_feet' => $req->square_feet ? $req->square_feet : 0,
+                    'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                    'current_tenant_id' => $req->current_tenant_id,
+                    'editor_id' => $auth_user->id
+                ]);
+
+                model('ApartmentOwner')::where('unit_id', $apartmentUnit->id)->delete();
+
+                foreach($req->owner_ids as $owner_id) {
+
+                    model('ApartmentOwner')::create([
+                        'app_id' => $auth_app->id,
+                        'apartment_id' => $req->apartment_id,
+                        'unit_id' => $apartmentUnit->id,
+                        'owner_id' => $owner_id,
+                    ]);
+                }
+            }
+
+			return res_msg('Data has been updated successfully');
 
 		} else if ($name=="delete_apartment_unit_data"){
 
