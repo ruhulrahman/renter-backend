@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Stakeholder extends Model
 {
     protected $guarded = ['id'];
+    protected $appends = ['avatar', 'nid_media'];
 
     public function address(){
         return $this->belongsTo(Address::class, 'address_id');
@@ -15,5 +16,27 @@ class Stakeholder extends Model
 
     public function type(){
         return $this->belongsTo(Status::class, 'type_id');
+    }
+
+    public function phone_country(){
+        return $this->belongsTo(Country::class, 'phone_country_id');
+    }
+
+    public function emg_phone_country(){
+        return $this->belongsTo(Country::class, 'emg_phone_country_id');
+    }
+
+    public function getAvatarAttribute(){
+
+        if($this->avatar_media_id){
+            return media_url($this->avatar_media_id);
+        }
+    }
+
+    public function getNidMediaAttribute(){
+
+        if($this->nid_media_id){
+            return aws_media_url($this->nid_media_id);
+        }
     }
 }

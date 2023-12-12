@@ -53,6 +53,12 @@ return [
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
         ],
 
+        'tmp_aws_media' => [
+            'driver' => 'local',
+            'root' => public_path('tmp_aws_media'),
+            'url' => env('APP_URL').'/tmp_aws_media'
+        ],
+
     ],
 
     /*

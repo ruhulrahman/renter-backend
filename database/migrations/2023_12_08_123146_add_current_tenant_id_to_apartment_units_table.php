@@ -14,7 +14,7 @@ class AddCurrentTenantIdToApartmentUnitsTable extends Migration
     public function up()
     {
         Schema::table('apartment_units', function (Blueprint $table) {
-            $table->unsignedInteger('current_tenant_id')->nullable()->comment('related to stakeholders table')->after('is_rental');;
+            $table->unsignedInteger('current_tenant_id')->nullable()->comment('related to stakeholders table')->after('is_rental');
         });
     }
 

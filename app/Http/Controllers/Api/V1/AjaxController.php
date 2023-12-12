@@ -178,11 +178,12 @@ class AjaxController extends Controller{
 
             foreach($list as $item) {
                 $ower_ids = model('ApartmentOwner')::where('unit_id', $item->id)->pluck('owner_id');
-                $item->owners = model('Stakeholder')::whereIn('id', $ower_ids)->select('id', 'name')->get();
+                $item->owners = model('Stakeholder')::with('phone_country', 'emg_phone_country', 'address.country')->whereIn('id', $ower_ids)->get();
 
                 foreach($item->owners as $ower_row) {
                     $ower_row->initials = avatar_text($ower_row->name);
                     $ower_row->color = 'h-purple';
+                    // $ower_row->phone = $ower_row->phone;
                 }
 
                 // $newOwersArray = [];
@@ -351,11 +352,9 @@ class AjaxController extends Controller{
 		} else if ($name=="store_stock_holder_data_data"){
 
 			$v=validate_ajax_v2([
-				'name'=>'string|max:255',
-				// 'type_id'=>'required|exists:statuses,id',
+				'name'=>'required|string|max:255',
 			],[
 				'name.required'=>'The name field is required',
-                // 'type_id.required'=>'Type id is missing',
 			]);
 
 			if($v->error) return $v->msg;
@@ -374,11 +373,23 @@ class AjaxController extends Controller{
                 'phone' => $req->phone ? $req->phone : NULL,
                 'email' => $req->email ? $req->email : NULL,
                 'nid' => $req->nid ? $req->nid : NULL,
+                'emg_name' => $req->emg_name ? $req->emg_name : NULL,
                 'emg_phone_country_id' => $req->emg_phone_country_id ? $req->emg_phone_country_id : NULL,
                 'emg_phone' => $req->emg_phone ? $req->emg_phone : NULL,
                 'emg_email' => $req->emg_email ? $req->emg_email : NULL,
                 'creator_id' => $auth_user->id
             ]);
+
+            if ($req->nid_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                $media = upload_aws_media($req->nid_attachment, [
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                ]);
+
+                $stackHolder->nid_media_id = $media ? $media->id : NULL;
+                $stackHolder->save();
+            }
 
             if ($req->has_address == 'true') {
 
@@ -403,6 +414,58 @@ class AjaxController extends Controller{
                 'stack_holder_id' => $stackHolder->id
             ]);
 
+		} else if ($name=="update_stock_holder_data_data"){
+
+			$v=validate_ajax_v2([
+				'name'=>'string|max:255',
+				// 'type_id'=>'required|exists:statuses,id',
+			],[
+				'name.required'=>'The name field is required',
+                // 'type_id.required'=>'Type id is missing',
+			]);
+
+			if($v->error) return $v->msg;
+
+            if ($req->stackholder_type == 'owner') {
+                $stackHolderStatus = get_status('stackholder_type_house_owner');
+            } else {
+                $stackHolderStatus = get_status('stackholder_type_renter');
+            }
+
+            $stackHolder = model('Stakeholder')::find($req->id);
+
+            $stackHolder->update([
+                'name' => $req->name,
+                // 'type_id' => $stackHolderStatus->id,
+                'phone_country_id' => $req->phone_country_id ? $req->phone_country_id : NULL,
+                'phone' => $req->phone ? $req->phone : NULL,
+                'email' => $req->email ? $req->email : NULL,
+                'nid' => $req->nid ? $req->nid : NULL,
+                'emg_name' => $req->emg_name ? $req->emg_name : NULL,
+                'emg_phone_country_id' => $req->emg_phone_country_id ? $req->emg_phone_country_id : NULL,
+                'emg_phone' => $req->emg_phone ? $req->emg_phone : NULL,
+                'emg_email' => $req->emg_email ? $req->emg_email : NULL,
+            ]);
+
+            if ($req->has_address == 'true') {
+
+                $address = model('Address')::find($req->address_id);
+                $address->update([
+                    'care_of' => $req->care_of ? $req->care_of : NULL,
+                    'address' => $req->address ? $req->address : NULL,
+                    'district' => $req->district ? $req->district : NULL,
+                    'city' => $req->city ? $req->city : NULL,
+                    'postal_code' => $req->postal_code ? $req->postal_code : NULL,
+                    'country_id' => $req->country_id ? $req->country_id : NULL,
+                    'latitude' => $req->latitude ? $req->latitude : NULL,
+                    'longitude' => $req->longitude ? $req->longitude : NULL,
+                ]);
+            }
+
+			return res_msg('Data has been updated successfully', 200, [
+                'stack_holder_id' => $stackHolder->id
+            ]);
+
 		} else if ($name=="store_apartment_unit_data"){
 
 			$v=validate_ajax_v2([
@@ -411,14 +474,14 @@ class AjaxController extends Controller{
 				'unit_type_id'=>'required|exists:statuses,id',
 				'floor_id'=>'required|exists:statuses,id',
 				'unit_name'=>'nullable|string|max:255',
-				'current_tenant_id'=>'required|exists:stakeholders,id',
+				// 'current_tenant_id'=>'required|exists:stakeholders,id',
 			],[
                 'apartment_id.required'=>'apartment_id is missing',
                 'owner_id.required'=>'Please select at least one apartment owner',
                 'unit_type_id.required'=>'Please select apartment unit type',
 				'unit_name.required'=>'The unit name field is required',
                 'floor_id.required'=>'Please select a floor',
-                'current_tenant_id.required'=>'Please select tenant',
+                // 'current_tenant_id.required'=>'Please select tenant',
 			]);
 
 			if($v->error) return $v->msg;
@@ -431,7 +494,7 @@ class AjaxController extends Controller{
                 'unit_name' => $req->unit_name ? $req->unit_name : NULL,
                 'square_feet' => $req->square_feet ? $req->square_feet : 0,
                 'is_rental' => $req->is_rental == 'true' ? 1 : 0,
-                'current_tenant_id' => $req->current_tenant_id,
+                'current_tenant_id' => $req->current_tenant_id ? $req->current_tenant_id : NULL,
                 'creator_id' => $auth_user->id
             ]);
 
@@ -455,13 +518,13 @@ class AjaxController extends Controller{
 				'unit_type_id'=>'required|exists:statuses,id',
 				'floor_id'=>'required|exists:statuses,id',
 				'unit_name'=>'nullable|string|max:255',
-				'current_tenant_id'=>'required|exists:stakeholders,id',
+				// 'current_tenant_id'=>'required|exists:stakeholders,id',
 			],[
                 'owner_ids.required'=>'Please select at least one apartment owner',
                 'unit_type_id.required'=>'Please select apartment unit type',
 				'unit_name.required'=>'The unit name field is required',
                 'floor_id.required'=>'Please select a floor',
-                'current_tenant_id.required'=>'Please select tenant',
+                // 'current_tenant_id.required'=>'Please select tenant',
 			]);
 
 			if($v->error) return $v->msg;
@@ -475,7 +538,7 @@ class AjaxController extends Controller{
                     'unit_name' => $req->unit_name ? $req->unit_name : NULL,
                     'square_feet' => $req->square_feet ? $req->square_feet : 0,
                     'is_rental' => $req->is_rental == 'true' ? 1 : 0,
-                    'current_tenant_id' => $req->current_tenant_id,
+                    'current_tenant_id' => $req->current_tenant_id ? $req->current_tenant_id : NULL,
                     'editor_id' => $auth_user->id
                 ]);
 

@@ -301,9 +301,7 @@ else{
 		$aws_media->file=$filename;
 		$aws_media->save();
 
-		$file->storeAs($folder_path, $filename, 's3');
-
-		//\Storage::disk('media')->put($media->file, $file->getRealPath());
+        \Storage::disk('s3')->put($folder_path.'/'.$filename, $file->get());
 
 		return $aws_media;
 
