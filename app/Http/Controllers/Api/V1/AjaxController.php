@@ -180,11 +180,15 @@ class AjaxController extends Controller{
                 $ower_ids = model('ApartmentOwner')::where('unit_id', $item->id)->pluck('owner_id');
                 $item->owners = model('Stakeholder')::with('phone_country', 'emg_phone_country', 'address.country')->whereIn('id', $ower_ids)->get();
 
+                $owner_ids = [];
                 foreach($item->owners as $ower_row) {
                     $ower_row->initials = avatar_text($ower_row->name);
                     $ower_row->color = 'h-purple';
                     // $ower_row->phone = $ower_row->phone;
+                    array_push($owner_ids, $ower_row->id);
                 }
+
+                $item->owner_ids = $owner_ids;
 
                 // $newOwersArray = [];
 
@@ -473,7 +477,7 @@ class AjaxController extends Controller{
 				'owner_ids'=>'required|array',
 				'unit_type_id'=>'required|exists:statuses,id',
 				'floor_id'=>'required|exists:statuses,id',
-				'unit_name'=>'nullable|string|max:255',
+				'unit_name'=>'required|string|min:2,max:255',
 				// 'current_tenant_id'=>'required|exists:stakeholders,id',
 			],[
                 'apartment_id.required'=>'apartment_id is missing',
@@ -517,7 +521,7 @@ class AjaxController extends Controller{
 				'owner_ids'=>'required|array',
 				'unit_type_id'=>'required|exists:statuses,id',
 				'floor_id'=>'required|exists:statuses,id',
-				'unit_name'=>'nullable|string|max:255',
+				'unit_name'=>'required|string|min:2,max:255',
 				// 'current_tenant_id'=>'required|exists:stakeholders,id',
 			],[
                 'owner_ids.required'=>'Please select at least one apartment owner',
