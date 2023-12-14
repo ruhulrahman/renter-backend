@@ -714,7 +714,7 @@ else{
 
 			$file_exists = \Storage::disk('tmp_aws_media')->exists($aws_media->file);
 
-			if(empty($file_exists)){
+            if(empty($file_exists)){
 
 				$aws_media_exists=\Storage::disk('s3')->exists(
 					$aws_media->folder_path.'/'.$aws_media->file

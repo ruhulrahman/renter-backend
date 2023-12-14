@@ -278,14 +278,15 @@ class AjaxController extends Controller{
             $query->whereIn('id', $owner_ids);
 
             if ($req->search_field) {
-                // $query->where('name', 'like', "%$req->search_field%");
-                $query->where('name', 'like', "%$req->search_field%")
-                ->orwhere('phone', 'like', "%$req->search_field%")
-                ->orwhere('email', $req->search_field)
-                ->orwhere('nid', $req->search_field)
-                ->orwhere('emg_phone', $req->search_field)
-                ->orwhere('emg_phone', $req->search_field)
-                ->orwhere('emg_email', $req->search_field);
+                $query->where(function ($q) use ($req) {
+                    $q->where('name', 'like', "%$req->search_field%")
+                    ->orwhere('phone', 'like', "%$req->search_field%")
+                    ->orwhere('email', $req->search_field)
+                    ->orwhere('nid', $req->search_field)
+                    ->orwhere('emg_phone', $req->search_field)
+                    ->orwhere('emg_phone', $req->search_field)
+                    ->orwhere('emg_email', $req->search_field);
+                });
             }
 
             $list = $query->latest()

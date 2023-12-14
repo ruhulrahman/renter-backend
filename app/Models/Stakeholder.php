@@ -33,14 +33,15 @@ class Stakeholder extends Model
     public function getAvatarAttribute(){
 
         if($this->avatar_media_id){
-            return aws_media_url($this->avatar_media_id);
+            // return aws_media_url($this->avatar_media_id);
+            return tmp_aws_media($this->avatar_media_id);
         }
     }
 
     public function getNidMediaAttribute(){
 
         if($this->nid_media_id){
-            return aws_media_url($this->nid_media_id);
+            return tmp_aws_media($this->nid_media_id);
         }
     }
 }

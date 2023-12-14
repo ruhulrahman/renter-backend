@@ -17,7 +17,9 @@ class CreateAwsMediaTable extends Migration
             $table->id();
             $table->string('model')->nullable();
             $table->unsignedInteger('model_id')->nullable();
+            $table->unsignedInteger('app_id')->nullable();
             $table->string('original_name')->nullable();
+            $table->string('folder_path')->nullable();
             $table->string('file')->nullable();
             $table->string('extension')->nullable();
             $table->string('type')->nullable();
