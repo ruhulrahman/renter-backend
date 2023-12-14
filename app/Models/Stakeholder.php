@@ -14,6 +14,10 @@ class Stakeholder extends Model
         return $this->belongsTo(Address::class, 'address_id');
     }
 
+    public function address_info(){
+        return $this->belongsTo(Address::class, 'address_id');
+    }
+
     public function type(){
         return $this->belongsTo(Status::class, 'type_id');
     }
@@ -29,7 +33,7 @@ class Stakeholder extends Model
     public function getAvatarAttribute(){
 
         if($this->avatar_media_id){
-            return media_url($this->avatar_media_id);
+            return aws_media_url($this->avatar_media_id);
         }
     }
 

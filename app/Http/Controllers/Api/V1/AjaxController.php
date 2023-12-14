@@ -247,6 +247,61 @@ class AjaxController extends Controller{
 				'data' => $data,
 			]);
 
+		} else if ($name=="get_unit_owners_list_by_unit_id") {
+
+            $v=validate_ajax_v2([
+				// 'unit_id'=>'required|exists:apartment_units,id',
+				'unit_id'=>'required',
+			],[
+				'unit_id.required'=>'The unit id is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $house_owner_status = get_status('stackholder_type_house_owner');
+
+			$apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+
+			$apartment = model('Apartment')::with('address')->find($apartmentUnit->apartment_id);
+
+			$owner_ids = model('ApartmentOwner')::where([
+				'app_id' => $auth_app->id,
+				'apartment_id' => $apartmentUnit->apartment_id,
+				'unit_id' => $apartmentUnit->id,
+            ])->pluck('owner_id');
+
+			$query = model('Stakeholder')::with('phone_country', 'emg_phone_country', 'address_info.country')->where([
+				'app_id' => $auth_app->id,
+				'type_id' => $house_owner_status->id,
+            ]);
+
+            $query->whereIn('id', $owner_ids);
+
+            if ($req->search_field) {
+                // $query->where('name', 'like', "%$req->search_field%");
+                $query->where('name', 'like', "%$req->search_field%")
+                ->orwhere('phone', 'like', "%$req->search_field%")
+                ->orwhere('email', $req->search_field)
+                ->orwhere('nid', $req->search_field)
+                ->orwhere('emg_phone', $req->search_field)
+                ->orwhere('emg_phone', $req->search_field)
+                ->orwhere('emg_email', $req->search_field);
+            }
+
+            $list = $query->latest()
+            ->paginate($default_per_page);
+
+
+            foreach($list as $ower_row) {
+                $ower_row->initials = avatar_text($ower_row->name);
+            }
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+				'apartment' => $apartment,
+				'apartmentUnit' => $apartmentUnit,
+			]);
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);
@@ -353,7 +408,7 @@ class AjaxController extends Controller{
 
 			return res_msg($msg);
 
-		} else if ($name=="store_stock_holder_data_data"){
+		} else if ($name=="store_stock_holder_data"){
 
 			$v=validate_ajax_v2([
 				'name'=>'required|string|max:255',
@@ -395,6 +450,17 @@ class AjaxController extends Controller{
                 $stackHolder->save();
             }
 
+            if ($req->avatar_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                $media = upload_aws_media($req->avatar_attachment, [
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                ]);
+
+                $stackHolder->avatar_media_id = $media ? $media->id : NULL;
+                $stackHolder->save();
+            }
+
             if ($req->has_address == 'true') {
 
                 $address = model('Address')::create([
@@ -418,7 +484,7 @@ class AjaxController extends Controller{
                 'stack_holder_id' => $stackHolder->id
             ]);
 
-		} else if ($name=="update_stock_holder_data_data"){
+		} else if ($name=="update_stock_holder_data"){
 
 			$v=validate_ajax_v2([
 				'name'=>'string|max:255',
@@ -502,6 +568,11 @@ class AjaxController extends Controller{
                 'creator_id' => $auth_user->id
             ]);
 
+			if (!$apartmentUnit->is_rental) {
+				$apartmentUnit->current_tenant_id = NULL;
+				$apartmentUnit->save();
+			}
+
             foreach($req->owner_ids as $owner_id) {
 
                 model('ApartmentOwner')::create([
@@ -511,7 +582,6 @@ class AjaxController extends Controller{
                     'owner_id' => $owner_id,
                 ]);
             }
-
 
 			return res_msg('Apartment Unit data has been saved successfully');
 
@@ -546,6 +616,11 @@ class AjaxController extends Controller{
                     'editor_id' => $auth_user->id
                 ]);
 
+				if (!$apartmentUnit->is_rental) {
+					$apartmentUnit->current_tenant_id = NULL;
+					$apartmentUnit->save();
+				}
+
                 model('ApartmentOwner')::where('unit_id', $apartmentUnit->id)->delete();
 
                 foreach($req->owner_ids as $owner_id) {
@@ -572,10 +647,222 @@ class AjaxController extends Controller{
             $apartmentUnit = model('ApartmentUnit')::find($req->id);
 
             if ($apartmentUnit) {
+
+                model('ApartmentOwner')::where('unit_id', $apartmentUnit->id)->delete();
+
                 $apartmentUnit->delete();
             }
 
 			return res_msg('Data has been deleted successfully');
+
+		} else if ($name=="delete_apartment_unit_owner_data"){
+
+			$v=validate_ajax_v2([
+				'unit_id'=>'required',
+				'id'=>'required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentOwner = model('ApartmentOwner')::where([
+                'unit_id' => $req->unit_id,
+                'owner_id' => $req->id,
+            ])->first();
+
+            if ($apartmentOwner) {
+                if ($apartmentOwner->nid_media_id) {
+                    delete_aws_media($apartmentOwner->nid_media_id);
+                }
+
+                if ($apartmentOwner->avatar_media_id) {
+                    delete_aws_media($apartmentOwner->avatar_media_id);
+                }
+
+                if ($apartmentOwner->address_id) {
+                    model('Address')::where('id', $apartmentOwner->address_id)->delete();
+                }
+
+                $apartmentOwner->delete();
+            }
+
+			return res_msg('Data has been deleted successfully');
+
+		} else if ($name=="store_unit_owner_data"){
+
+			$v=validate_ajax_v2([
+				'name'=>'required|string|max:255',
+			],[
+				'name.required'=>'The name field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $stackHolderOwnerStatus = get_status('stackholder_type_house_owner');
+
+            $stackHolder = model('Stakeholder')::create([
+                'app_id' => $auth_app->id,
+                'name' => $req->name,
+                'type_id' => $stackHolderOwnerStatus->id,
+                'phone_country_id' => $req->phone_country_id ? $req->phone_country_id : NULL,
+                'phone' => $req->phone ? $req->phone : NULL,
+                'email' => $req->email ? $req->email : NULL,
+                'nid' => $req->nid ? $req->nid : NULL,
+                'emg_name' => $req->emg_name ? $req->emg_name : NULL,
+                'emg_phone_country_id' => $req->emg_phone_country_id ? $req->emg_phone_country_id : NULL,
+                'emg_phone' => $req->emg_phone ? $req->emg_phone : NULL,
+                'emg_email' => $req->emg_email ? $req->emg_email : NULL,
+                'creator_id' => $auth_user->id
+            ]);
+
+            if ($req->nid_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                $media = upload_aws_media($req->nid_attachment, [
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                ]);
+
+                $stackHolder->nid_media_id = $media ? $media->id : NULL;
+                $stackHolder->save();
+            }
+
+            if ($req->avatar_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                $media = upload_aws_media($req->avatar_attachment, [
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                ]);
+
+                $stackHolder->avatar_media_id = $media ? $media->id : NULL;
+                $stackHolder->save();
+            }
+
+            if ($req->has_address == 'true') {
+
+                $address = model('Address')::create([
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                    'care_of' => $req->care_of ? $req->care_of : NULL,
+                    'address' => $req->address ? $req->address : NULL,
+                    'district' => $req->district ? $req->district : NULL,
+                    'city' => $req->city ? $req->city : NULL,
+                    'postal_code' => $req->postal_code ? $req->postal_code : NULL,
+                    'country_id' => $req->country_id ? $req->country_id : NULL,
+                    'latitude' => $req->latitude ? $req->latitude : NULL,
+                    'longitude' => $req->longitude ? $req->longitude : NULL,
+                ]);
+
+                $stackHolder->address_id = $address->id;
+                $stackHolder->save();
+            }
+
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+
+            model('ApartmentOwner')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $apartmentUnit->apartment_id,
+                'unit_id' => $apartmentUnit->id,
+                'owner_id' => $stackHolder->id,
+            ]);
+
+			return res_msg('Data has been saved successfully', 200, [
+                'stackHolder' => $stackHolder
+            ]);
+
+		} else if ($name=="update_unit_owner_data"){
+
+			$v=validate_ajax_v2([
+				'name'=>'required|string|max:255',
+			],[
+				'name.required'=>'The name field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $stackHolder = model('Stakeholder')::find($req->id);
+
+            $stackHolder->update([
+                'name' => $req->name,
+                'phone_country_id' => $req->phone_country_id ? $req->phone_country_id : NULL,
+                'phone' => $req->phone ? $req->phone : NULL,
+                'email' => $req->email ? $req->email : NULL,
+                'nid' => $req->nid ? $req->nid : NULL,
+                'emg_name' => $req->emg_name != 'null' ? $req->emg_name : NULL,
+                'emg_phone_country_id' => $req->emg_phone_country_id ? $req->emg_phone_country_id : NULL,
+                'emg_phone' => $req->emg_phone != 'null' ? $req->emg_phone : NULL,
+                'emg_email' => $req->emg_email != 'null' ? $req->emg_email : NULL,
+            ]);
+
+            if ($req->nid_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                if ($stackHolder->nid_media_id) {
+                    delete_aws_media($stackHolder->nid_media_id);
+                }
+
+                $media = upload_aws_media($req->nid_attachment, [
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                ]);
+
+                $stackHolder->nid_media_id = $media ? $media->id : NULL;
+                $stackHolder->save();
+            }
+
+            if ($req->avatar_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                if ($stackHolder->avatar_media_id) {
+                    delete_aws_media($stackHolder->avatar_media_id);
+                }
+
+                $media = upload_aws_media($req->avatar_attachment, [
+                    'model' => get_class($stackHolder),
+                    'model_id' => $stackHolder->id,
+                ]);
+
+                $stackHolder->avatar_media_id = $media ? $media->id : NULL;
+                $stackHolder->save();
+            }
+
+            if ($req->has_address == 'true') {
+
+                if ($stackHolder->address_id) {
+
+                    $address = model('Address')::find($stackHolder->address_id);
+
+                    $address->update([
+                        'care_of' => $req->care_of ? $req->care_of : NULL,
+                        'address' => $req->address ? $req->address : NULL,
+                        'district' => $req->district ? $req->district : NULL,
+                        'city' => $req->city ? $req->city : NULL,
+                        'postal_code' => $req->postal_code ? $req->postal_code : NULL,
+                        'country_id' => $req->country_id ? $req->country_id : NULL,
+                        'latitude' => $req->latitude ? $req->latitude : NULL,
+                        'longitude' => $req->longitude ? $req->longitude : NULL,
+                    ]);
+
+                } else {
+
+                    $address = model('Address')::create([
+                        'model' => get_class($stackHolder),
+                        'model_id' => $stackHolder->id,
+                        'care_of' => $req->care_of ? $req->care_of : NULL,
+                        'address' => $req->address ? $req->address : NULL,
+                        'district' => $req->district ? $req->district : NULL,
+                        'city' => $req->city ? $req->city : NULL,
+                        'postal_code' => $req->postal_code ? $req->postal_code : NULL,
+                        'country_id' => $req->country_id ? $req->country_id : NULL,
+                        'latitude' => $req->latitude ? $req->latitude : NULL,
+                        'longitude' => $req->longitude ? $req->longitude : NULL,
+                    ]);
+
+                    $stackHolder->address_id = $address->id;
+                    $stackHolder->save();
+                }
+            }
+
+			return res_msg('Data has been updated successfully', 200, [
+                'stackHolder' => $stackHolder
+            ]);
 
 		}
 
