@@ -60,7 +60,6 @@ class CreateDmpTenantRegFormsTable extends Migration
             $table->string('present_owner_name')->nullable()->comment('Present House Owner');
             $table->string('present_owner_mobile')->nullable()->comment('Present House Owner');
             $table->date('present_house_rent_date')->nullable()->comment('Present House start living date');
-            $table->date('signing_date')->nullable()->comment('Form signing date');
             $table->timestamps();
         });
     }

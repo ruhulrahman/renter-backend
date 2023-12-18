@@ -64,10 +64,10 @@ class AjaxController extends Controller{
 			$dropdowns->userTypes = get_statuses('user_types');
 			$dropdowns->apartmentOwnerTypes = get_statuses('apartment_owner_types');
 			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
-			$dropdowns->apartmentUnitTypes = get_statuses('apartment_unit_types');
-			$dropdowns->stackeholderTypes = get_statuses('stackeholder_types');
 			$dropdowns->stackeholderTypes = get_statuses('stackeholder_types');
 			$dropdowns->floorList = get_statuses('floor_list');
+			$dropdowns->maritalStatusList = get_statuses('marital_statuses');
+			$dropdowns->religiousStatusList = get_statuses('religious_statuses');
 
 			return res_msg('Common dropdown list', 200, [
                 'dropdowns' => $dropdowns
