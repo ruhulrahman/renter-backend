@@ -691,7 +691,7 @@ class AjaxController extends Controller{
 		} else if ($name=="store_unit_owner_data"){
 
 			$v=validate_ajax_v2([
-				'name'=>'required|string|max:255',
+				'name'=>'required|string|min:2|max:255',
 			],[
 				'name.required'=>'The name field is required',
 			]);
@@ -784,12 +784,12 @@ class AjaxController extends Controller{
 
             $stackHolder->update([
                 'name' => $req->name,
-                'phone_country_id' => $req->phone_country_id ? $req->phone_country_id : NULL,
-                'phone' => $req->phone ? $req->phone : NULL,
-                'email' => $req->email ? $req->email : NULL,
-                'nid' => $req->nid ? $req->nid : NULL,
+                'phone_country_id' => $req->phone_country_id != 'null' ? $req->phone_country_id : NULL,
+                'phone' => $req->phone != 'null' ? $req->phone : NULL,
+                'email' => $req->email != 'null' ? $req->email : NULL,
+                'nid' => $req->nid != 'null' ? $req->nid : NULL,
                 'emg_name' => $req->emg_name != 'null' ? $req->emg_name : NULL,
-                'emg_phone_country_id' => $req->emg_phone_country_id ? $req->emg_phone_country_id : NULL,
+                'emg_phone_country_id' => $req->emg_phone_country_id != 'null' ? $req->emg_phone_country_id : NULL,
                 'emg_phone' => $req->emg_phone != 'null' ? $req->emg_phone : NULL,
                 'emg_email' => $req->emg_email != 'null' ? $req->emg_email : NULL,
             ]);
