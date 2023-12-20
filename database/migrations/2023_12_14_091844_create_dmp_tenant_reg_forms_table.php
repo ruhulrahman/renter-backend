@@ -30,7 +30,7 @@ class CreateDmpTenantRegFormsTable extends Migration
             $table->string('tenant_name')->nullable();
             $table->unsignedInteger('avatar_media_id')->nullable();
             $table->string('father_name')->nullable();
-            $table->string('dob')->nullable();
+            $table->date('dob')->nullable();
             $table->unsignedInteger('marital_status_id')->nullable()->comment('related to status table');
             $table->string('permanent_address')->nullable();
             $table->string('temporary_address')->nullable();
@@ -60,6 +60,7 @@ class CreateDmpTenantRegFormsTable extends Migration
             $table->string('present_owner_name')->nullable()->comment('Present House Owner');
             $table->string('present_owner_mobile')->nullable()->comment('Present House Owner');
             $table->date('present_house_rent_date')->nullable()->comment('Present House start living date');
+            $table->unsignedInteger('creator_id')->nullable();
             $table->timestamps();
         });
     }

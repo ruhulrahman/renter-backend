@@ -892,7 +892,12 @@ else{
             $acronym .= substr($w,0,1);
         }
         $word = $word . $acronym ;
-        return $word;
+
+        if (strlen($word) > 3) {
+            return substr($word, 0, 3);
+        } else {
+            return $word;
+        }
     }
 
 }

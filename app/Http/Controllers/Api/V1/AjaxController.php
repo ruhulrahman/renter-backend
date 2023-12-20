@@ -303,6 +303,54 @@ class AjaxController extends Controller{
 				'apartmentUnit' => $apartmentUnit,
 			]);
 
+		} else if ($name=="get_tenant_list_by_unit_id") {
+
+            $v=validate_ajax_v2([
+				'unit_id'=>'required',
+			],[
+				'unit_id.required'=>'The unit id is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $house_owner_status = get_status('stackholder_type_house_owner');
+
+			$apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+
+			$apartment = model('Apartment')::with('address')->find($apartmentUnit->apartment_id);
+
+			$query = model('DmpTenant')::with('marital_status', 'religious_status', 'family_members')->where([
+				'app_id' => $auth_app->id,
+				'apartment_id' => $apartmentUnit->apartment_id,
+				'unit_id' => $apartmentUnit->id,
+            ]);
+
+            if ($req->search_field) {
+                $query->where(function ($q) use ($req) {
+                    $q->where('name', 'like', "%$req->search_field%")
+                    ->orwhere('phone', 'like', "%$req->search_field%")
+                    ->orwhere('email', $req->search_field)
+                    ->orwhere('nid', $req->search_field)
+                    ->orwhere('emg_phone', $req->search_field)
+                    ->orwhere('emg_phone', $req->search_field)
+                    ->orwhere('emg_email', $req->search_field);
+                });
+            }
+
+            $list = $query->latest()
+            ->paginate($default_per_page);
+
+
+            foreach($list as $ower_row) {
+                $ower_row->initials = avatar_text($ower_row->tenant_name);
+            }
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+				'apartment' => $apartment,
+				'apartmentUnit' => $apartmentUnit,
+			]);
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);
@@ -865,6 +913,285 @@ class AjaxController extends Controller{
                 'stackHolder' => $stackHolder
             ]);
 
+		} else if ($name=="store_dmp_tenant_data"){
+
+			$v=validate_ajax_v2([
+				'unit_id'=>'required',
+				'tenant_name'=>'required|string|min:2|max:255',
+			],[
+				'unit_id.required'=>'The unit id is required',
+				'tenant_name.required'=>'The tenant name field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+
+            if (!$apartmentUnit) {
+                return response(['msg' => 'Apartment Unit not found'], 403);
+            }
+
+            if ($req->dob && $req->dob != 'null') {
+                $date = explode(" GMT", $req->dob);
+                $dob = new Carbon($date[0]);
+            } else {
+                $dob = NULL;
+            }
+
+            if ($req->present_house_rent_date && $req->present_house_rent_date != 'null') {
+                $date = explode(" GMT", $req->present_house_rent_date);
+                $present_house_rent_date = new Carbon($date[0]);
+            } else {
+                $present_house_rent_date = NULL;
+            }
+
+            $dmpTenant = model('DmpTenant')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $apartmentUnit->apartment_id,
+                'unit_id' => $apartmentUnit->id,
+                'dmp_division' => $req->dmp_division,
+                'dmp_station' => $req->dmp_station,
+                'flat_or_floor' => $req->flat_or_floor != 'null' ? $req->flat_or_floor : NULL,
+                'house_or_holding' => $req->house_or_holding != 'null' ? $req->house_or_holding : NULL,
+                'road' => $req->road != 'null' ? $req->road : NULL,
+                'area' => $req->area != 'null' ? $req->area : NULL,
+                'post_code' => $req->post_code != 'null' ? $req->post_code : NULL,
+                'tenant_name' => $req->tenant_name != 'null' ? $req->tenant_name : NULL,
+                'father_name' => $req->father_name != 'null' ? $req->father_name : NULL,
+                'dob' => $dob,
+                'marital_status_id' => $req->marital_status_id && $req->marital_status_id != 'null' ? $req->marital_status_id : NULL,
+                'permanent_address' => $req->permanent_address != 'null' ? $req->permanent_address : NULL,
+                'temporary_address' => $req->temporary_address != 'null' ? $req->temporary_address : NULL,
+                'profession_and_work_address' => $req->profession_and_work_address != 'null' ? $req->profession_and_work_address : NULL,
+                'religious_status_id' => $req->religious_status_id && $req->religious_status_id != 'null' ? $req->religious_status_id : NULL,
+                'educational_qualification' => $req->educational_qualification != 'null' ? $req->educational_qualification : NULL,
+                'mobile' => $req->mobile != 'null' ? $req->mobile : NULL,
+                'email' => $req->email != 'null' ? $req->email : NULL,
+                'nid' => $req->nid != 'null' ? $req->nid : NULL,
+                'passport' => $req->passport != 'null' ? $req->passport : NULL,
+                'emg_name' => $req->emg_name != 'null' ? $req->emg_name : NULL,
+                'emg_relation' => $req->emg_relation != 'null' ? $req->emg_relation : NULL,
+                'emg_address' => $req->emg_address != 'null' ? $req->emg_address : NULL,
+                'emg_mobile' => $req->emg_mobile != 'null' ? $req->emg_mobile : NULL,
+                'servant_name' => $req->servant_name != 'null' ? $req->servant_name : NULL,
+                'servant_nid' => $req->servant_nid != 'null' ? $req->servant_nid : NULL,
+                'servant_mobile' => $req->servant_mobile != 'null' ? $req->servant_mobile : NULL,
+                'servant_permanent_address' => $req->servant_permanent_address != 'null' ? $req->servant_permanent_address : NULL,
+                'driver_name' => $req->driver_name != 'null' ? $req->driver_name : NULL,
+                'driver_nid' => $req->driver_nid != 'null' ? $req->driver_nid : NULL,
+                'driver_mobile' => $req->driver_mobile != 'null' ? $req->driver_mobile : NULL,
+                'driver_permanent_address' => $req->driver_permanent_address != 'null' ? $req->driver_permanent_address : NULL,
+                'prev_owner_name' => $req->prev_owner_name != 'null' ? $req->prev_owner_name : NULL,
+                'prev_owner_mobile' => $req->prev_owner_mobile != 'null' ? $req->prev_owner_mobile : NULL,
+                'prev_owner_address' => $req->prev_owner_address != 'null' ? $req->prev_owner_address : NULL,
+                'prev_house_leave_reason' => $req->prev_house_leave_reason != 'null' ? $req->prev_house_leave_reason : NULL,
+                'present_owner_name' => $req->present_owner_name != 'null' ? $req->present_owner_name : NULL,
+                'present_owner_mobile' => $req->present_owner_mobile != 'null' ? $req->present_owner_mobile : NULL,
+                'present_house_rent_date' => $present_house_rent_date,
+                'creator_id' => $auth_user->id
+            ]);
+
+            foreach ($req->family_members as $item) {
+
+                model('FamilyMember')::create([
+                    'app_id' => $auth_app->id,
+                    'apartment_id' => $apartmentUnit->apartment_id,
+                    'unit_id' => $apartmentUnit->id,
+                    'dmp_tenant_reg_form_id' => $dmpTenant->id,
+                    'name' => $item['name'],
+                    'age' => $item['age'],
+                    'profession' => $item['profession'],
+                    'mobile' => $item['mobile'],
+                ]);
+            }
+
+            // if ($req->nid_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+            //     $media = upload_aws_media($req->nid_attachment, [
+            //         'model' => get_class($dmpTenant),
+            //         'model_id' => $dmpTenant->id,
+            //     ]);
+
+            //     $dmpTenant->nid_media_id = $media ? $media->id : NULL;
+            //     $dmpTenant->save();
+            // }
+
+            if ($req->avatar_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                $media = upload_aws_media($req->avatar_attachment, [
+                    'model' => get_class($dmpTenant),
+                    'model_id' => $dmpTenant->id,
+                ]);
+
+                $dmpTenant->avatar_media_id = $media ? $media->id : NULL;
+                $dmpTenant->save();
+            }
+
+			return res_msg('Data has been saved successfully', 200);
+
+		} else if ($name=="update_dmp_tenant_data"){
+
+			$v=validate_ajax_v2([
+				'id'=>'required',
+				'unit_id'=>'required',
+				'tenant_name'=>'required|string|min:2|max:255',
+			],[
+				'unit_id.required'=>'The unit id is required',
+				'tenant_name.required'=>'The tenant name field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $dmpTenant = model('DmpTenant')::find($req->id);
+
+            if (!$dmpTenant) {
+                return response(['msg' => 'Data not found by this id'], 403);
+            }
+
+            if ($req->dob && $req->dob != 'null') {
+                $date = explode(" GMT", $req->dob);
+                $dob = new Carbon($date[0]);
+            } else {
+                $dob = NULL;
+            }
+
+            if ($req->present_house_rent_date && $req->present_house_rent_date != 'null') {
+                $date = explode(" GMT", $req->present_house_rent_date);
+                $present_house_rent_date = new Carbon($date[0]);
+            } else {
+                $present_house_rent_date = NULL;
+            }
+
+            $dmpTenant->update([
+                'dmp_division' => $req->dmp_division != 'null' ? $req->dmp_division : NULL,
+                'dmp_station' => $req->dmp_station != 'null' ? $req->dmp_station : NULL,
+                'flat_or_floor' => $req->flat_or_floor != 'null' ? $req->flat_or_floor : NULL,
+                'house_or_holding' => $req->house_or_holding != 'null' ? $req->house_or_holding : NULL,
+                'road' => $req->road != 'null' ? $req->road : NULL,
+                'area' => $req->area != 'null' ? $req->area : NULL,
+                'post_code' => $req->post_code != 'null' ? $req->post_code : NULL,
+                'tenant_name' => $req->tenant_name != 'null' ? $req->tenant_name : NULL,
+                'father_name' => $req->father_name != 'null' ? $req->father_name : NULL,
+                'dob' => $dob,
+                'marital_status_id' => $req->marital_status_id && $req->marital_status_id != 'null' ? $req->marital_status_id : NULL,
+                'permanent_address' => $req->permanent_address != 'null' ? $req->permanent_address : NULL,
+                'temporary_address' => $req->temporary_address != 'null' ? $req->temporary_address : NULL,
+                'profession_and_work_address' => $req->profession_and_work_address != 'null' ? $req->profession_and_work_address : NULL,
+                'religious_status_id' => $req->religious_status_id && $req->religious_status_id != 'null' ? $req->religious_status_id : NULL,
+                'educational_qualification' => $req->educational_qualification != 'null' ? $req->educational_qualification : NULL,
+                'mobile' => $req->mobile != 'null' ? $req->mobile : NULL,
+                'email' => $req->email != 'null' ? $req->email : NULL,
+                'nid' => $req->nid != 'null' ? $req->nid : NULL,
+                'passport' => $req->passport != 'null' ? $req->passport : NULL,
+                'emg_name' => $req->emg_name != 'null' ? $req->emg_name : NULL,
+                'emg_relation' => $req->emg_relation != 'null' ? $req->emg_relation : NULL,
+                'emg_address' => $req->emg_address != 'null' ? $req->emg_address : NULL,
+                'emg_mobile' => $req->emg_mobile != 'null' ? $req->emg_mobile : NULL,
+                'servant_name' => $req->servant_name != 'null' ? $req->servant_name : NULL,
+                'servant_nid' => $req->servant_nid != 'null' ? $req->servant_nid : NULL,
+                'servant_mobile' => $req->servant_mobile != 'null' ? $req->servant_mobile : NULL,
+                'servant_permanent_address' => $req->servant_permanent_address != 'null' ? $req->servant_permanent_address : NULL,
+                'driver_name' => $req->driver_name != 'null' ? $req->driver_name : NULL,
+                'driver_nid' => $req->driver_nid != 'null' ? $req->driver_nid : NULL,
+                'driver_mobile' => $req->driver_mobile != 'null' ? $req->driver_mobile : NULL,
+                'driver_permanent_address' => $req->driver_permanent_address != 'null' ? $req->driver_permanent_address : NULL,
+                'prev_owner_name' => $req->prev_owner_name != 'null' ? $req->prev_owner_name : NULL,
+                'prev_owner_mobile' => $req->prev_owner_mobile != 'null' ? $req->prev_owner_mobile : NULL,
+                'prev_owner_address' => $req->prev_owner_address != 'null' ? $req->prev_owner_address : NULL,
+                'prev_house_leave_reason' => $req->prev_house_leave_reason != 'null' ? $req->prev_house_leave_reason : NULL,
+                'present_owner_name' => $req->present_owner_name != 'null' ? $req->present_owner_name : NULL,
+                'present_owner_mobile' => $req->present_owner_mobile != 'null' ? $req->present_owner_mobile : NULL,
+                'present_house_rent_date' => $present_house_rent_date,
+            ]);
+
+            if ($req->avatar_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+                delete_aws_media($dmpTenant->avatar_media_id);
+
+                $media = upload_aws_media($req->avatar_attachment, [
+                    'model' => get_class($dmpTenant),
+                    'model_id' => $dmpTenant->id,
+                ]);
+
+                $dmpTenant->avatar_media_id = $media ? $media->id : NULL;
+                $dmpTenant->save();
+            }
+
+            model('FamilyMember')::where([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $dmpTenant->apartment_id,
+                'unit_id' => $dmpTenant->unit_id,
+                'dmp_tenant_reg_form_id' => $dmpTenant->id
+            ])->delete();
+
+            foreach ($req->family_members as $item) {
+
+                if ($item['name'] || $item['age'] || $item['profession'] || $item['mobile']) {
+
+                    model('FamilyMember')::create([
+                        'app_id' => $auth_app->id,
+                        'apartment_id' => $dmpTenant->apartment_id,
+                        'unit_id' => $dmpTenant->unit_id,
+                        'dmp_tenant_reg_form_id' => $dmpTenant->id,
+                        'name' => $item['name'],
+                        'age' => $item['age'],
+                        'profession' => $item['profession'],
+                        'mobile' => $item['mobile'],
+                    ]);
+
+                }
+            }
+
+            // if ($req->nid_attachment instanceof \Illuminate\Http\UploadedFile) {
+
+            //     $media = upload_aws_media($req->nid_attachment, [
+            //         'model' => get_class($dmpTenant),
+            //         'model_id' => $dmpTenant->id,
+            //     ]);
+
+            //     $dmpTenant->nid_media_id = $media ? $media->id : NULL;
+            //     $dmpTenant->save();
+            // }
+
+			return res_msg('Data has been saved successfully', 200);
+
+		} else if ($name=="delete_unit_dmp_tenant_data"){
+
+			$v=validate_ajax_v2([
+				'unit_id'=>'required',
+				'id'=>'required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $dmpTenant = model('DmpTenant')::where([
+                'app_id' => $auth_app->id,
+                'unit_id' => $req->unit_id,
+                'id' => $req->id,
+            ])->first();
+
+            if ($dmpTenant) {
+
+                model('FamilyMember')::where([
+                    'app_id' => $auth_app->id,
+                    'apartment_id' => $dmpTenant->apartment_id,
+                    'unit_id' => $dmpTenant->unit_id,
+                    'dmp_tenant_reg_form_id' => $dmpTenant->id
+                ])->delete();
+
+                // if ($dmpTenant->nid_media_id) {
+                //     delete_aws_media($dmpTenant->nid_media_id);
+                // }
+
+                if ($dmpTenant->avatar_media_id) {
+                    delete_aws_media($dmpTenant->avatar_media_id);
+                }
+
+                $dmpTenant->delete();
+            }
+
+			return res_msg('Data has been deleted successfully');
+
 		}
 
 		return response(['msg' => 'Name argument not specified.'], 403);
@@ -872,4 +1199,3 @@ class AjaxController extends Controller{
 	}
 
 }
-
