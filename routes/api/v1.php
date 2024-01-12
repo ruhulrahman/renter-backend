@@ -21,3 +21,6 @@ Route::group([
     Route::get('ajax/{name}', 'AjaxController@get')->name('get');
     Route::post('ajax/{name}', 'AjaxController@post')->name('post');
 });
+
+// Route::get('/download/{name}/{hash_args?}', [PdfDownloadController::class, 'index'])->name('index');
+Route::get('/download/{name}/{hash_args?}', 'PdfDownloadController@index')->name('index');
