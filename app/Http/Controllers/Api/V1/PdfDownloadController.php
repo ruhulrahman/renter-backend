@@ -26,7 +26,7 @@ class PdfDownloadController extends Controller{
             $searchingData->generated_at =  date("d M Y");
 
             $pdf = PDF::loadView('pdf.dmp_tenant_registration_info', [], [], [
-                'default_font_size'          => '15',
+                'default_font_size'          => '16',
                 'margin_left'                => 0,
                 'margin_right'               => 0,
                 'margin_top'                 => 0,

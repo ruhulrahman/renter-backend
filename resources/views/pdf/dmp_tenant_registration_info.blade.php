@@ -1395,7 +1395,7 @@ video {
                 <tr>
                   <td class="whitespace-nowrap">জন্ম তারিখঃ </td>
                   <td class="w-[250px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">বৈবাহিক অবস্থাঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">বৈবাহিক অবস্থাঃ</td>
                   <td class="w-[190px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1439,7 +1439,7 @@ video {
                 <tr>
                   <td class="w-[90px] whitespace-nowrap">ধর্মঃ</td>
                   <td class="w-[250px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">শিক্ষাগত যোগ্যতাঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">শিক্ষাগত যোগ্যতাঃ</td>
                   <td class="w-[150px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1455,7 +1455,7 @@ video {
                 <tr>
                   <td class="whitespace-nowrap">মোবাইল নম্বরঃ</td>
                   <td class="w-[150px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">ই-মেইল আইডিঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">ই-মেইল আইডিঃ</td>
                   <td class="w-[190px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1513,13 +1513,13 @@ video {
                 <tr>
                   <td class="whitespace-nowrap">(ক) নামঃ</td>
                   <td class="w-[280px] td-underlined"></td>
-                  <td class="w-[50px] whitespace-nowrap">(খ) সম্পর্কঃ</td>
+                  <td style="width: 30px" class="w-[50px] whitespace-nowrap">(খ) সম্পর্কঃ</td>
                   <td class="w-[280px] td-underlined"></td>
                 </tr>
                 <tr>
                   <td class="whitespace-nowrap">(গ) ঠিকানাঃ</td>
                   <td class="w-[280px] td-underlined"></td>
-                  <td class="w-[50px] whitespace-nowrap">(ঘ) মোবাইল নম্বরঃ</td>
+                  <td style="width: 30px" class="w-[50px] whitespace-nowrap">(ঘ) মোবাইল নম্বরঃ</td>
                   <td class="w-[280px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1571,7 +1571,7 @@ video {
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">গৃহকর্মীর নামঃ</td>
                   <td class="w-[180px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
                   <td class="w-[180px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1585,9 +1585,9 @@ video {
             <table class="w-full text-sm">
               <tbody class="text-[12px]">
                 <tr>
-                  <td class="w-[0px]">মোবাইল নম্বরঃ</td>
-                  <td class="w-[100px] td-underlined"></td>
-                  <td class="w-[40px]">স্থায়ী ঠিকানাঃ</td>
+                  <td class="w-[0px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
+                  <td class="w-[180px] td-underlined"></td>
+                  <td style="width: 30px" class="w-[40px] whitespace-nowrap">স্থায়ী ঠিকানাঃ</td>
                   <td class="w-[135px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1603,7 +1603,7 @@ video {
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">ড্রাইভারের নামঃ</td>
                   <td class="w-[180px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
                   <td class="w-[180px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1617,9 +1617,9 @@ video {
             <table class="w-full text-sm">
               <tbody class="text-[12px]">
                 <tr>
-                  <td class="w-[0px]">মোবাইল নম্বরঃ</td>
+                  <td style="width: 30px" class="w-[0px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
                   <td class="w-[100px] td-underlined"></td>
-                  <td class="w-[40px]">স্থায়ী ঠিকানাঃ</td>
+                  <td style="width: 30px" class="w-[40px] whitespace-nowrap">স্থায়ী ঠিকানাঃ</td>
                   <td class="w-[135px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1635,7 +1635,7 @@ video {
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">পূর্ববর্তী বাড়িওয়ালার নামঃ</td>
                   <td class="w-[180px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
                   <td class="w-[180px] td-underlined"></td>
                 </tr>
               </tbody>
@@ -1679,7 +1679,7 @@ video {
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">বর্তমান বাড়িওয়ালার নামঃ</td>
                   <td class="w-[180px] td-underlined"></td>
-                  <td class="w-[70px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
+                  <td style="width: 30px" class="w-[70px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
                   <td class="w-[180px] td-underlined"></td>
                 </tr>
               </tbody>
