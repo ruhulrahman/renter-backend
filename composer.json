@@ -15,7 +15,8 @@
         "laravel/sanctum": "^2.11",
         "laravel/tinker": "^2.5",
         "league/flysystem-aws-s3-v3": "^1.0",
-        "rakibhstu/number-to-bangla": "^1.5"
+        "rakibhstu/number-to-bangla": "^1.5",
+        "s1k3/bangla-date": "^1.07"
     },
     "require-dev": {
         "facade/ignition": "^2.5",

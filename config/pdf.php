@@ -15,8 +15,8 @@ return [
     'orientation'                => 'P',
     'title'                      => 'Laravel mPDF',
     'author'                     => '',
-    'watermark'                  => '',
-    'show_watermark'             => false,
+    'watermark'                  => 'Apartent Management',
+    'show_watermark'             => true,
     'show_watermark_image'       => false,
     'watermark_font'             => 'sans-serif',
     'display_mode'               => 'fullpage',
@@ -31,7 +31,7 @@ return [
     'temp_dir'                   => storage_path('app'),
     'pdfa'                       => false,
     'pdfaauto'                   => false,
-    'use_active_forms'           => false,
+    'use_active_forms'           => true,
 
     // Extends features
     'custom_font_dir'  => base_path('resources/fonts/'), // don't forget the trailing slash!

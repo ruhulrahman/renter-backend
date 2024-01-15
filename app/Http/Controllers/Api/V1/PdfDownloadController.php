@@ -53,6 +53,7 @@ class PdfDownloadController extends Controller{
                 'margin_right'               => 0,
                 'margin_top'                 => 0,
                 'margin_bottom'              => 0,
+                'show_watermark'             => false,
             ]);
             // $fileName = 'invoice-#'.$invoice->invoice_code.'-'.date("d-m-Y-H-i-s");
             $fileName = 'Dmp Tenant Registration Info -'.date("d-m-Y-H-i-s");

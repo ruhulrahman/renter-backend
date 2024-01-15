@@ -178,8 +178,10 @@ return [
 
         // PDF
         Mccarlosen\LaravelMpdf\LaravelMpdfServiceProvider::class,
-        // Number English to bengali
+        // Number Convert English to bengali
         Rakibhstu\Banglanumber\NumberToBanglaServiceProvider::class,
+        // Date Convert English to bengali
+        S1K3\Bangla\Date\BanglaDateServiceProvider::class
 
 
     ],
@@ -236,7 +238,7 @@ return [
         'URL' => Illuminate\Support\Facades\URL::class,
         'Validator' => Illuminate\Support\Facades\Validator::class,
         'View' => Illuminate\Support\Facades\View::class,
-        
+
         // PDF
         'PDF' => Mccarlosen\LaravelMpdf\Facades\LaravelMpdf::class
 
