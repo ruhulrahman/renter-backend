@@ -7,25 +7,47 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 // use Barryvdh\DomPDF\Facade\Pdf;
 use PDF;
+use Rakibhstu\Banglanumber\NumberToBangla;
 
 class PdfDownloadController extends Controller{
 
     public function index(Request $req, $name, $hash_args=[]){
+
+        $numto = new NumberToBangla();
 
         // $hashids = new \Hashids\Hashids('sams_pay_export_hash_salt', 30);
         // $args = $hashids->decode($hash_args);
 
         if($name == 'dmp_tenant_detail_info_id'){
 
-			$searchingData = new \stdClass;
-			// $searchingData->heading = 'Glass Inventory Invoice';
+            if (!$req->id && !$req->unit_id) {
+                abort(422, 'id and unit id missing');
+            }
 
-            // $auth_user = model('User')::with('company')->find($req->auth_user_id);
-            // $company = $auth_user->company;
-            // $searchingData->generated_by = $auth_user->name;
+            info($req->all());
+
+            $tenant = model('DmpTenant')::with(
+                'marital_status',
+                'religious_status',
+                'family_members',
+            )->find($req->id);
+
+			$searchingData = new \stdClass;
             $searchingData->generated_at =  date("d M Y");
 
-            $pdf = PDF::loadView('pdf.dmp_tenant_registration_info', [], [], [
+            foreach($tenant->family_members as $key => $item) {
+                $item->sl = $numto->bnNum($key + 1); 
+                $item->age = $numto->bnNum($item->age);
+                // $item->mobile = $numto->bnNum('-'.$item->mobile);
+                // $item->mobile = $numto->bnNum('+880-1638584622');
+            }
+
+            $data = [
+                'tenant' => $tenant,
+                'searchingData' => $searchingData,
+            ];
+
+            $pdf = PDF::loadView('pdf.dmp_tenant_registration_info', $data, [], [
                 'default_font_size'          => '16',
                 'margin_left'                => 0,
                 'margin_right'               => 0,

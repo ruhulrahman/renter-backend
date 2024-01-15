@@ -161,8 +161,6 @@ return [
         Illuminate\Translation\TranslationServiceProvider::class,
         Illuminate\Validation\ValidationServiceProvider::class,
         Illuminate\View\ViewServiceProvider::class,
-        // PDF
-        Mccarlosen\LaravelMpdf\LaravelMpdfServiceProvider::class,
 
         /*
          * Package Service Providers...
@@ -176,6 +174,12 @@ return [
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
+
+
+        // PDF
+        Mccarlosen\LaravelMpdf\LaravelMpdfServiceProvider::class,
+        // Number English to bengali
+        Rakibhstu\Banglanumber\NumberToBanglaServiceProvider::class,
 
 
     ],
@@ -232,6 +236,7 @@ return [
         'URL' => Illuminate\Support\Facades\URL::class,
         'Validator' => Illuminate\Support\Facades\Validator::class,
         'View' => Illuminate\Support\Facades\View::class,
+        
         // PDF
         'PDF' => Mccarlosen\LaravelMpdf\Facades\LaravelMpdf::class
 

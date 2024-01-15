@@ -1331,23 +1331,23 @@ video {
                         <tbody class="text-[12px] font-bold">
                           <tr>
                             <td class="whitespace-nowrap">ফ্ল্যাট/তলাঃ</td>
-                            <td class="w-full td-underlined"></td>
+                            <td class="w-full td-underlined">{{ $tenant->flat_or_floor }}</td>
                           </tr>
                           <tr>
                             <td class="whitespace-nowrap">বাড়ী/হোল্ডিং</td>
-                            <td class="w-full td-underlined"></td>
+                            <td class="w-full td-underlined">{{ $tenant->house_or_holding }}</td>
                           </tr>
                           <tr>
                             <td class="whitespace-nowrap">রাস্তাঃ</td>
-                            <td class="w-full td-underlined"></td>
+                            <td class="w-full td-underlined">{{ $tenant->road }}</td>
                           </tr>
                           <tr>
                             <td class="whitespace-nowrap">এলাকাঃ</td>
-                            <td class="w-full td-underlined"></td>
+                            <td class="w-full td-underlined">{{ $tenant->area }}</td>
                           </tr>
                           <tr>
                             <td class="whitespace-nowrap">পোস্ট কোডঃ</td>
-                            <td class="w-full td-underlined"></td>
+                            <td class="w-full td-underlined">{{ $tenant->post_code }}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -1366,7 +1366,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">ভাড়াটিয়া/বাড়ীওয়ালার নামঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined"> {{ $tenant->tenant_name }} </td>
                 </tr>
               </tbody>
             </table>
@@ -1380,7 +1380,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">পিতার নামঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->father_name }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1394,9 +1394,13 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">জন্ম তারিখঃ </td>
-                  <td class="w-[250px] td-underlined"></td>
+                  <td class="w-[250px] td-underlined">{{ $tenant->dob }}</td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">বৈবাহিক অবস্থাঃ</td>
-                  <td class="w-[190px] td-underlined"></td>
+                  <td class="w-[190px] td-underlined">
+                    @if($tenant->marital_status)
+                    {{ $tenant->marital_status->name }}
+                    @endif
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -1410,7 +1414,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">স্থায়ী ঠিকানাঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->permanent_address }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1424,7 +1428,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">পেশা ও প্রতিষ্ঠান/কর্মস্থলের ঠিকানাঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->profession_and_work_address }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1438,9 +1442,13 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[90px] whitespace-nowrap">ধর্মঃ</td>
-                  <td class="w-[250px] td-underlined"></td>
+                  <td class="w-[250px] td-underlined">
+                    @if($tenant->religious_status)
+                    {{ $tenant->religious_status->name }}
+                    @endif
+                  </td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">শিক্ষাগত যোগ্যতাঃ</td>
-                  <td class="w-[150px] td-underlined"></td>
+                  <td class="w-[150px] td-underlined">{{ $tenant->educational_qualification }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1454,9 +1462,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">মোবাইল নম্বরঃ</td>
-                  <td class="w-[150px] td-underlined"></td>
+                  <td class="w-[150px] td-underlined">{{ $tenant->mobile }}</td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">ই-মেইল আইডিঃ</td>
-                  <td class="w-[190px] td-underlined"></td>
+                  <td class="w-[190px] td-underlined">{{ $tenant->email }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1470,7 +1478,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->nid }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1484,7 +1492,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">পাসপোর্ট নম্বর (যদি থাকে):</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->passport }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1512,15 +1520,15 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">(ক) নামঃ</td>
-                  <td class="w-[280px] td-underlined"></td>
+                  <td class="w-[280px] td-underlined">{{ $tenant->emg_name }}</td>
                   <td style="width: 30px" class="w-[50px] whitespace-nowrap">(খ) সম্পর্কঃ</td>
-                  <td class="w-[280px] td-underlined"></td>
+                  <td class="w-[280px] td-underlined">{{ $tenant->emg_relation }}</td>
                 </tr>
                 <tr>
                   <td class="whitespace-nowrap">(গ) ঠিকানাঃ</td>
-                  <td class="w-[280px] td-underlined"></td>
+                  <td class="w-[280px] td-underlined">{{ $tenant->emg_address }}</td>
                   <td style="width: 30px" class="w-[50px] whitespace-nowrap">(ঘ) মোবাইল নম্বরঃ</td>
-                  <td class="w-[280px] td-underlined"></td>
+                  <td class="w-[280px] td-underlined">{{ $tenant->emg_mobile }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1544,20 +1552,50 @@ video {
                   <td class="w-[100px]">পেশা</td>
                   <td class="w-[100px]">মোবাইল নম্বর</td>
                 </tr>
-                <tr>
-                  <td class="w-5">১।</td>
-                  <td class="w-[130px]"></td>
-                  <td class="w-[50px]"></td>
-                  <td class="w-[100px]"></td>
-                  <td class="w-[100px]"></td>
-                </tr>
-                <tr>
-                  <td class="w-5">২।</td>
-                  <td class="w-[130px]"></td>
-                  <td class="w-[50px]"></td>
-                  <td class="w-[100px]"></td>
-                  <td class="w-[100px]"></td>
-                </tr>
+                @if(count($tenant->family_members) > 2)
+                    @foreach($tenant->family_members as $key => $item)
+                        <tr>
+                            {{-- <td class="w-5" style="font-family: 'sans-serif, kalpurush'">{{ $key + 1 }}</td> --}}
+                            <td class="w-5" style="font-family: 'kalpurush'">{{ $item->sl}}</td>
+                            <td class="w-[130px]">{{ $item->name }}</td>
+                            <td class="w-[50px]">{{ $item->age }}</td>
+                            <td class="w-[100px]">{{ $item->profession }}</td>
+                            <td class="w-[100px]">{{ $item->mobile }}</td>
+                        </tr>
+                    @endforeach
+                @elseif(count($tenant->family_members) > 0)
+                    @foreach($tenant->family_members as $key => $item)
+                        <tr>
+                            <td class="w-5">{{ $item->sl }}</td>
+                            <td class="w-[130px]">{{ $item }}</td>
+                            <td class="w-[50px]">{{ $item->age }}</td>
+                            <td class="w-[100px]">{{ $item->profession }}</td>
+                            <td class="w-[100px]">{{ $item->mobile }}</td>
+                        </tr>
+                    @endforeach
+                    <tr>
+                        <td class="w-5">২।</td>
+                        <td class="w-[130px]"></td>
+                        <td class="w-[50px]"></td>
+                        <td class="w-[100px]"></td>
+                        <td class="w-[100px]"></td>
+                    </tr>
+                @else
+                    <tr>
+                        <td class="w-5">১।</td>
+                        <td class="w-[130px]"></td>
+                        <td class="w-[50px]"></td>
+                        <td class="w-[100px]"></td>
+                        <td class="w-[100px]"></td>
+                    </tr>
+                    <tr>
+                        <td class="w-5">২।</td>
+                        <td class="w-[130px]"></td>
+                        <td class="w-[50px]"></td>
+                        <td class="w-[100px]"></td>
+                        <td class="w-[100px]"></td>
+                    </tr>
+                @endif
               </tbody>
             </table>
           </td>
@@ -1570,9 +1608,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">গৃহকর্মীর নামঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->servant_name }}</td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->servant_nid }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1586,9 +1624,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->servant_mobile }}</td>
                   <td style="width: 30px" class="w-[40px] whitespace-nowrap">স্থায়ী ঠিকানাঃ</td>
-                  <td class="w-[135px] td-underlined"></td>
+                  <td class="w-[135px] td-underlined">{{ $tenant->servant_permanent_address }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1602,9 +1640,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">ড্রাইভারের নামঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->driver_name }}</td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">জাতীয় পরিচয়পত্র নম্বরঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->driver_nid }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1618,9 +1656,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td style="width: 30px" class="w-[0px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
-                  <td class="w-[100px] td-underlined"></td>
+                  <td class="w-[100px] td-underlined">{{ $tenant->driver_mobile }}</td>
                   <td style="width: 30px" class="w-[40px] whitespace-nowrap">স্থায়ী ঠিকানাঃ</td>
-                  <td class="w-[135px] td-underlined"></td>
+                  <td class="w-[135px] td-underlined">{{ $tenant->driver_permanent_address }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1634,9 +1672,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">পূর্ববর্তী বাড়িওয়ালার নামঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->prev_owner_name }}</td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->prev_owner_mobile }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1650,7 +1688,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[0px]">ঠিকানাঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->prev_owner_address }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1664,7 +1702,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">পূর্ববর্তী বাসা ছাড়ার কারণঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->prev_house_leave_reason }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1678,9 +1716,9 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="w-[0px] whitespace-nowrap">বর্তমান বাড়িওয়ালার নামঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->present_owner_name }}</td>
                   <td style="width: 30px" class="w-[70px] whitespace-nowrap">মোবাইল নম্বরঃ</td>
-                  <td class="w-[180px] td-underlined"></td>
+                  <td class="w-[180px] td-underlined">{{ $tenant->present_owner_mobile }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1694,7 +1732,7 @@ video {
               <tbody class="text-[12px]">
                 <tr>
                   <td class="whitespace-nowrap">বর্তমান বাড়িতে কোন তারিখ থেকে বসবাসঃ</td>
-                  <td class="w-full td-underlined"></td>
+                  <td class="w-full td-underlined">{{ $tenant->present_house_rent_date }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1709,7 +1747,7 @@ video {
                 <tr class="text-center">
                   <td class="w-[50px]"></td>
                   <td class="w-[100px] whitespace-nowrap text-center">
-                    <span></span>
+                    <span>{{ $searchingData->generated_at }}</span>
                   </td>
                   <td class="w-[180px]"></td>
                   <td class="w-[100px] whitespace-nowrap  text-center">
