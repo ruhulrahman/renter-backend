@@ -17,6 +17,7 @@ class CreateApartmentUnitsTable extends Migration
             $table->id();
             $table->unsignedInteger('app_id')->unsigned();
             $table->unsignedInteger('apartment_id')->unsigned();
+            $table->unsignedInteger('floor_number')->nullable();
             $table->unsignedInteger('floor_id')->unsigned()->comment('id from Status table');
             $table->unsignedInteger('unit_type_id')->unsigned();
             $table->string('unit_name')->nullable();

@@ -900,5 +900,35 @@ else{
         }
     }
 
+    function addOrdinalNumberSuffix($num) {
+        if ($num == 0) {
+            return 'Ground';
+        }
+
+        switch ($num % 10) {
+            // Handle 1st, 2nd, 3rd
+            case 1:  return $num.'st';
+            case 2:  return $num.'nd';
+            case 3:  return $num.'rd';
+        }
+
+        return $num.'th';
+    }
+
+    function cardinalNumberToOrdinalNumber($num) {
+        if ($num == 0) {
+            return 'Ground';
+        }
+
+        switch ($num % 10) {
+            // Handle 1st, 2nd, 3rd
+            case 1:  return $num.'st';
+            case 2:  return $num.'nd';
+            case 3:  return $num.'rd';
+        }
+
+        return $num.'th';
+    }
+
 }
 

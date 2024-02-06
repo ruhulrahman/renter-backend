@@ -11,7 +11,10 @@ class CreateApartmentsTable extends Migration{
         Schema::create('apartments', function (Blueprint $table) {
             $table->id();
             $table->integer('app_id')->unsigned();
+            $table->string('name')->nullable();
             $table->integer('owner_type_id')->unsigned()->comment('Related with statuses table.');
+            $table->integer('owner_id')->unsigned()->comment('Stackholder id');
+            $table->unsignedInteger('floor_number')->nullable();
             $table->integer('address_id')->unsigned()->nullable();
             $table->integer('creator_id')->unsigned();
             $table->integer('editor_id')->unsigned()->nullable();

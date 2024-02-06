@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ApartmentUnit extends Model{
 
     protected $guarded=['id'];
+    protected $appends=['floor_name'];
     protected $with=['unit_type', 'floor'];
 
     public function app(){
@@ -24,6 +25,16 @@ class ApartmentUnit extends Model{
 
     public function floor(){
         return $this->belongsTo(Status::class, 'floor_id');
+    }
+
+    public function getFloorNameAttribute(){
+
+        if ($this->floor_number) {
+            $floor_number = (int) $this->floor_number;
+            return cardinalNumberToOrdinalNumber($floor_number);
+        } else {
+            return '';
+        }
     }
 
     public function current_tenant(){

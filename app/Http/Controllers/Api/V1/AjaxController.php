@@ -78,9 +78,17 @@ class AjaxController extends Controller{
             $owner_types=get_statuses('apartment_owner_types');
             $apartment_unit_types=get_statuses('apartment_unit_types');
 
+            $numbers = [];
+
+            for($i=0; $i < 210; $i++){
+                $number = addOrdinalNumberSuffix($i);
+                array_push($numbers, $number);
+            }
+
             return res_msg('Apartment form init data', 200, [
                 'owner_types'=>$owner_types,
-				'apartment_unit_types'=>$apartment_unit_types
+				'apartment_unit_types'=>$apartment_unit_types,
+				'number' => $numbers,
             ]);
 
         }elseif($name=="get_countries"){
@@ -108,16 +116,23 @@ class AjaxController extends Controller{
 		}elseif($name=="get_apartment_edit_data"){
 
 			$hashids=hashids($req->hashids, FALSE);
-			$apartment=model('Apartment')::with('address', 'blocks')->find($hashids[0]);
+			$apartment=model('Apartment')::with('address', 'owner')->find($hashids[0]);
 
 			if(empty($apartment)){
 				return res_msg('Invalid apartment information', 403);
 			}
 
+            if ($apartment->owner_id) {
+                model('Stakeholder')::find($apartment->owner_id);
+            }
+
 			$form_data=[
 				'id'=>$apartment->id,
 				'name'=>$apartment->name,
 				'owner_type'=>$apartment->owner_type_id,
+				'owner_id'=>$apartment->owner_id,
+				'owner_name'=>$apartment->owner ? $apartment->owner->name : '',
+				'floor_number'=>$apartment->floor_number,
 				'address_id'=>$apartment->address_id,
 				'address'=>[
 					'address'=>'',
@@ -126,7 +141,6 @@ class AjaxController extends Controller{
 					'city'=>'',
 					'postal_code'=>''
 				],
-				'blocks'=>[]
 			];
 
 			if($apartment->address) $addr=$apartment->address;
@@ -142,17 +156,17 @@ class AjaxController extends Controller{
 				];
 			}
 
-			foreach($apartment->blocks as $block){
+			// foreach($apartment->blocks as $block){
 
-				$row_block=[
-					'block_type'=>$block->block_type_id,
-					'block_name'=>$block->block_name,
-					'is_rental'=>$block->is_rental?TRUE:FALSE
-				];
+			// 	$row_block=[
+			// 		'block_type'=>$block->block_type_id,
+			// 		'block_name'=>$block->block_name,
+			// 		'is_rental'=>$block->is_rental?TRUE:FALSE
+			// 	];
 
-				array_push($form_data['blocks'], $row_block);
+			// 	array_push($form_data['blocks'], $row_block);
 
-			}
+			// }
 
 			return res_msg('Apartment related edit data', 200, $form_data);
 
@@ -163,7 +177,6 @@ class AjaxController extends Controller{
 			$query = model('ApartmentUnit')::with(
                 'apartment',
                 'unit_type',
-                'floor',
                 'current_tenant',
             )->where([
 				'apartment_id' => $apartment->id
@@ -223,9 +236,27 @@ class AjaxController extends Controller{
 			$tenantList = (clone $query)->where('type_id', $tenant_status->id)
             ->select('id', 'name', 'id as value', 'name as label')->get();
 
+            // $apartment = model('Apartment')::where('app_id', $auth_app->id)->first();
+            $apartment = model('Apartment')::find($req->apartment_id);
+
+            $floor_number = (int) $apartment->floor_number;
+
+            $floorList = [];
+
+            for($i=0; $i < $floor_number; $i++){
+
+                $data = [];
+                $data['id'] = $i;
+                $data['value'] = $i;
+                $data['label'] = addOrdinalNumberSuffix($i);
+                $data['name'] = $data['label'];
+                array_push($floorList, $data);
+            }
+
 			return res_msg('Fetch data list', 200, [
 				'ownerList' => $ownerList,
 				'tenantList' => $tenantList,
+				'floorList' => $floorList,
 			]);
 
 		} else if ($name=="get_apartment_renter_list") {
@@ -373,13 +404,14 @@ class AjaxController extends Controller{
 				'id'=>'nullable|exists:apartments',
 				'name'=>'required|string|max:255',
 				'owner_type'=>'required|exists:statuses,id',
+				'floor_number'=>'required',
 				'address_id'=>'nullable|exists:addresses,id',
-				'blocks'=>'nullable|array',
-				'blocks.*.unit_type'=>'required|exists:statuses,id',
-				'blocks.*.unit_name'=>'nullable|string|max:255',
+				// 'blocks'=>'nullable|array',
+				// 'blocks.*.unit_type'=>'required|exists:statuses,id',
+				// 'blocks.*.unit_name'=>'nullable|string|max:255',
 			],[
 				'name.required'=>'The apartment name field is required.',
-				'blocks.*.unit_type.required'=>'Please select all apartment block\'s type.'
+				// 'blocks.*.unit_type.required'=>'Please select all apartment block\'s type.'
 			]);
 
 			if($v->error) return $v->msg;
@@ -393,6 +425,42 @@ class AjaxController extends Controller{
 					'owner_type_id'=>$req->owner_type
 				]);
 
+                $apartment->save();
+
+                $apartmentOwnerTypeStatus =  model('Status')::find($req->owner_type);
+
+                if ($apartmentOwnerTypeStatus->code == 'apartment_owner_type_join_ownership') {
+
+                    $apartment->owner_id = NULL;
+                    $apartment->save();
+
+                } else {
+
+                    if ($req->owner_name) {
+
+                        if ($apartment->owner_id) {
+
+                            $stackHolder = model('Stakeholder')::find($apartment->owner_id);
+                            $stackHolder->update([
+                                'name' => $req->owner_name,
+                            ]);
+
+                        } else {
+
+                            $stackHolderOwnerStatus = get_status('stackholder_type_house_owner');
+
+                            $stackHolder = model('Stakeholder')::create([
+                                'app_id' => $auth_app->id,
+                                'name' => $req->owner_name,
+                                'type_id' => $stackHolderOwnerStatus->id,
+                            ]);
+                        }
+
+                        $apartment->owner_id = $stackHolder->id;
+                        $apartment->save();
+                    }
+                }
+
 				$msg="Apartment related information updated successfully!.";
 
 			}else{
@@ -401,8 +469,23 @@ class AjaxController extends Controller{
 					'app_id'=>$auth_app->id,
 					'name'=>$req->name,
 					'owner_type_id'=>$req->owner_type,
+					'floor_number'=>$req->floor_number,
 					'creator_id'=>$auth_user->id
 				]);
+
+                if ($req->owner_name) {
+
+                    $stackHolderOwnerStatus = get_status('stackholder_type_house_owner');
+
+                    $stackHolder = model('Stakeholder')::create([
+                        'app_id' => $auth_app->id,
+                        'name' => $req->owner_name,
+                        'type_id' => $stackHolderOwnerStatus->id,
+                    ]);
+
+                    $apartment->owner_id = $stackHolder->id;
+                    $apartment->save();
+                }
 
 				$msg="New Apartment information created successfully!.";
 
@@ -440,20 +523,20 @@ class AjaxController extends Controller{
 
 			}
 
-			$apartment->blocks()->delete();
+			// $apartment->units()->delete();
 
-			foreach($req->blocks as $row){
+			// foreach($req->blocks as $row){
 
-				model('ApartmentUnit')::create([
-					'app_id'=>$auth_app->id,
-					'apartment_id'=>$apartment->id,
-					'unit_type_id'=>$row['unit_type'],
-					'unit_name'=>isset($row['unit_name'])?$row['unit_name']:NULL,
-					'is_rental'=>(isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
-					'creator_id'=>$auth_user->id
-				]);
+			// 	model('ApartmentUnit')::create([
+			// 		'app_id'=>$auth_app->id,
+			// 		'apartment_id'=>$apartment->id,
+			// 		'unit_type_id'=>$row['unit_type'],
+			// 		'unit_name'=>isset($row['unit_name'])?$row['unit_name']:NULL,
+			// 		'is_rental'=>(isset($row['is_rental']) && $row['is_rental']=='true')?1:0,
+			// 		'creator_id'=>$auth_user->id
+			// 	]);
 
-			}
+			// }
 
 			return res_msg($msg);
 
@@ -591,7 +674,7 @@ class AjaxController extends Controller{
 				'apartment_id'=>'required',
 				'owner_ids'=>'required|array',
 				'unit_type_id'=>'required|exists:statuses,id',
-				'floor_id'=>'required|exists:statuses,id',
+				'floor_number'=>'required',
 				'unit_name'=>'required|string|min:2,max:255',
 				// 'current_tenant_id'=>'required|exists:stakeholders,id',
 			],[
@@ -599,7 +682,7 @@ class AjaxController extends Controller{
                 'owner_id.required'=>'Please select at least one apartment owner',
                 'unit_type_id.required'=>'Please select apartment unit type',
 				'unit_name.required'=>'The unit name field is required',
-                'floor_id.required'=>'Please select a floor',
+                'floor_number.required'=>'Please select a floor',
                 // 'current_tenant_id.required'=>'Please select tenant',
 			]);
 
@@ -608,7 +691,7 @@ class AjaxController extends Controller{
             $apartmentUnit = model('ApartmentUnit')::create([
                 'app_id' => $auth_app->id,
                 'apartment_id' => $req->apartment_id,
-                'floor_id' => $req->floor_id,
+                'floor_number' => $req->floor_number,
                 'unit_type_id' => $req->unit_type_id,
                 'unit_name' => $req->unit_name ? $req->unit_name : NULL,
                 'square_feet' => $req->square_feet ? $req->square_feet : 0,
@@ -639,14 +722,14 @@ class AjaxController extends Controller{
 			$v=validate_ajax_v2([
 				'owner_ids'=>'required|array',
 				'unit_type_id'=>'required|exists:statuses,id',
-				'floor_id'=>'required|exists:statuses,id',
+				'floor_number'=>'required',
 				'unit_name'=>'required|string|min:2,max:255',
 				// 'current_tenant_id'=>'required|exists:stakeholders,id',
 			],[
                 'owner_ids.required'=>'Please select at least one apartment owner',
                 'unit_type_id.required'=>'Please select apartment unit type',
 				'unit_name.required'=>'The unit name field is required',
-                'floor_id.required'=>'Please select a floor',
+                'floor_number.required'=>'Please select a floor',
                 // 'current_tenant_id.required'=>'Please select tenant',
 			]);
 
@@ -656,7 +739,7 @@ class AjaxController extends Controller{
             if ($apartmentUnit) {
 
                 $apartmentUnit->update([
-                    'floor_id' => $req->floor_id,
+                    'floor_number' => $req->floor_number,
                     'unit_type_id' => $req->unit_type_id,
                     'unit_name' => $req->unit_name ? $req->unit_name : NULL,
                     'square_feet' => $req->square_feet ? $req->square_feet : 0,
