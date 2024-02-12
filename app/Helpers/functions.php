@@ -930,5 +930,16 @@ else{
         return $num.'th';
     }
 
+    function getDateFromObject($dateValue) {
+        $returnDate = NULL;
+
+        if ($dateValue && $dateValue != 'null') {
+            $date = explode(" GMT", $dateValue);
+            $returnDate = new Carbon\Carbon($date[0]);
+        }
+
+        return $returnDate;
+    }
+
 }
 

@@ -68,6 +68,7 @@ class AjaxController extends Controller{
 			$dropdowns->floorList = get_statuses('floor_list');
 			$dropdowns->maritalStatusList = get_statuses('marital_statuses');
 			$dropdowns->religiousStatusList = get_statuses('religious_statuses');
+			$dropdowns->agreementStatusList = get_statuses('tenant_agreement_statuses');
 
 			return res_msg('Common dropdown list', 200, [
                 'dropdowns' => $dropdowns
@@ -358,22 +359,75 @@ class AjaxController extends Controller{
 
             if ($req->search_field) {
                 $query->where(function ($q) use ($req) {
-                    $q->where('name', 'like', "%$req->search_field%")
-                    ->orwhere('phone', 'like', "%$req->search_field%")
+                    $q->where('tenant_name', 'like', "%$req->search_field%")
+                    ->orwhere('mobile', 'like', "%$req->search_field%")
                     ->orwhere('email', $req->search_field)
                     ->orwhere('nid', $req->search_field)
-                    ->orwhere('emg_phone', $req->search_field)
-                    ->orwhere('emg_phone', $req->search_field)
-                    ->orwhere('emg_email', $req->search_field);
+                    ->orwhere('emg_mobile', $req->search_field);
+                });
+                // $query->where(function ($q) use ($req) {
+                //     $q->where('name', 'like', "%$req->search_field%")
+                //     ->orwhere('phone', 'like', "%$req->search_field%")
+                //     ->orwhere('email', $req->search_field)
+                //     ->orwhere('nid', $req->search_field)
+                //     ->orwhere('emg_phone', $req->search_field)
+                //     ->orwhere('emg_phone', $req->search_field)
+                //     ->orwhere('emg_email', $req->search_field);
+                // });
+            }
+
+            $list = $query->latest()
+            ->paginate($default_per_page);
+
+            foreach($list as $ower_row) {
+                $ower_row->initials = avatar_text($ower_row->tenant_name);
+            }
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+				'apartment' => $apartment,
+				'apartmentUnit' => $apartmentUnit,
+			]);
+
+		} else if ($name=="get_tenant_agreements_by_unit_id") {
+
+            $v=validate_ajax_v2([
+				'unit_id'=>'required',
+			],[
+				'unit_id.required'=>'The unit id is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $house_owner_status = get_status('stackholder_type_house_owner');
+
+            $apartmentUnit = model('ApartmentUnit')::with('current_tenant')->find($req->unit_id);
+			$apartment = model('Apartment')::with('address')->find($apartmentUnit->apartment_id);
+
+			$query = model('TenantAgreement')::with('tenant', 'agreement_status')
+            ->where([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $apartmentUnit->apartment_id,
+                'unit_id' => $req->unit_id,
+            ]);
+
+            if ($req->search_field) {
+                $query->where(function ($q) use ($req) {
+                    $q->where('tenant_name', 'like', "%$req->search_field%")
+                    ->orwhere('mobile', 'like', "%$req->search_field%")
+                    ->orwhere('email', $req->search_field)
+                    ->orwhere('nid', $req->search_field)
+                    ->orwhere('emg_mobile', $req->search_field);
                 });
             }
 
             $list = $query->latest()
             ->paginate($default_per_page);
 
-
             foreach($list as $ower_row) {
-                $ower_row->initials = avatar_text($ower_row->tenant_name);
+                $ower_row->tenant_name = $ower_row->tenant->name;
+                $ower_row->avatar = $ower_row->tenant->avatar;
+                $ower_row->initials = avatar_text($ower_row->tenant->name);
             }
 
 			return res_msg('Fetch data list', 200, [
@@ -1271,6 +1325,131 @@ class AjaxController extends Controller{
                 }
 
                 $dmpTenant->delete();
+            }
+
+			return res_msg('Data has been deleted successfully');
+
+		} else if ($name=="store_tenant_agreement_data"){
+
+			$v=validate_ajax_v2([
+				// 'apartment_id'=>'required',
+				'unit_id'=>'required',
+				'tenant_id'=>'required|exists:stakeholders,id',
+				'agreement_status_id'=>'required|exists:statuses,id',
+				// 'start_date'=>'required',
+				// 'end_date'=>'required|string|min:2,max:255',
+			],[
+                // 'apartment_id.required'=>'Apartment id is missing',
+                'unit_id.required'=>'Unit id is missing',
+                'tenant_id.required'=>'Tenant is missing',
+                'agreement_status_id.required'=>'Please select agreement status',
+                // 'start_date.required'=>'Start date field is required',
+				// 'end_date.required'=>'End date field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+
+            $tenantAgreement = model('TenantAgreement')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $apartmentUnit ? $apartmentUnit->apartment_id : NULL,
+                'unit_id' => $req->unit_id,
+                'tenant_id' => $req->tenant_id,
+                'agreement_status_id' => $req->agreement_status_id,
+                'start_date' => getDateFromObject($req->start_date),
+                'end_date' => getDateFromObject($req->end_date),
+                'rent_amount' => $req->rent_amount ? $req->rent_amount : 0,
+                'service_charge' => $req->service_charge ? $req->service_charge : 0,
+                'adv_amount' => $req->adv_amount ? $req->adv_amount : 0,
+                'gas_bill_required' => $req->gas_bill_required == 'true' ? 1 : 0,
+                'electricity_bill_required' => $req->electricity_bill_required == 'true' ? 1 : 0,
+                'water_bill_required' => $req->water_bill_required == 'true' ? 1 : 0,
+                'parking_included' => $req->parking_included == 'true' ? 1 : 0,
+                'parking_charge' => $req->parking_charge ? $req->parking_charge : 0,
+                'creator_id' => $auth_user->id
+            ]);
+
+            if ($req->agreement_doc instanceof \Illuminate\Http\UploadedFile) {
+
+                $media = upload_aws_media($req->agreement_doc, [
+                    'model' => get_class($tenantAgreement),
+                    'model_id' => $tenantAgreement->id,
+                ]);
+
+                $tenantAgreement->agreement_doc_media_id = $media ? $media->id : NULL;
+                $tenantAgreement->save();
+            }
+
+			return res_msg('Tenant agreement data has been saved successfully');
+
+		} else if ($name=="update_tenant_agreement_data"){
+
+			$v=validate_ajax_v2([
+				// 'apartment_id'=>'required',
+				'unit_id'=>'required',
+				'tenant_id'=>'required|exists:stakeholders,id',
+				'agreement_status_id'=>'required|exists:statuses,id',
+				// 'start_date'=>'required',
+				// 'end_date'=>'required|string|min:2,max:255',
+			],[
+                // 'apartment_id.required'=>'Apartment id is missing',
+                'unit_id.required'=>'Unit id is missing',
+                'tenant_id.required'=>'Tenant is missing',
+                'agreement_status_id.required'=>'Please select agreement status',
+                // 'start_date.required'=>'Start date field is required',
+				// 'end_date.required'=>'End date field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $tenantAgreement = model('TenantAgreement')::find($req->id);
+            if ($tenantAgreement) {
+
+                $tenantAgreement->update([
+                    'agreement_status_id' => $req->agreement_status_id,
+                    'start_date' => $req->start_date ? new Carbon($req->start_date) : NULL,
+                    'end_date' => $req->end_date ? new Carbon($req->end_date) : NULL,
+                    'rent_amount' => $req->rent_amount ? $req->rent_amount : 0,
+                    'service_charge' => $req->service_charge ? $req->service_charge : 0,
+                    'adv_amount' => $req->adv_amount ? $req->adv_amount : 0,
+                    'gas_bill_required' => $req->gas_bill_required == 'true' ? 1 : 0,
+                    'electricity_bill_required' => $req->electricity_bill_required == 'true' ? 1 : 0,
+                    'water_bill_required' => $req->water_bill_required == 'true' ? 1 : 0,
+                    'parking_included' => $req->parking_included == 'true' ? 1 : 0,
+                    'parking_charge' => $req->parking_charge ? $req->parking_charge : 0,
+                ]);
+
+                if ($req->agreement_doc instanceof \Illuminate\Http\UploadedFile) {
+
+                    if ($tenantAgreement->agreement_doc_media_id) {
+                        delete_aws_media($tenantAgreement->agreement_doc_media_id);
+                    }
+
+                    $media = upload_aws_media($req->agreement_doc, [
+                        'model' => get_class($tenantAgreement),
+                        'model_id' => $tenantAgreement->id,
+                    ]);
+
+                    $tenantAgreement->agreement_doc_media_id = $media ? $media->id : NULL;
+                    $tenantAgreement->save();
+                }
+            }
+
+			return res_msg('Data has been updated successfully');
+
+		} else if ($name=="delete_tenant_agreement_data"){
+
+			$v=validate_ajax_v2([
+				'id'=>'required|exists:tenant_agreements,id',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $tenantAgreement = model('TenantAgreement')::find($req->id);
+
+            if ($tenantAgreement) {
+                $tenantAgreement->delete();
             }
 
 			return res_msg('Data has been deleted successfully');
