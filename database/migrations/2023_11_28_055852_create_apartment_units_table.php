@@ -18,11 +18,12 @@ class CreateApartmentUnitsTable extends Migration
             $table->unsignedInteger('app_id')->unsigned();
             $table->unsignedInteger('apartment_id')->unsigned();
             $table->unsignedInteger('floor_number')->nullable();
-            $table->unsignedInteger('floor_id')->unsigned()->comment('id from Status table');
+            // $table->unsignedInteger('floor_id')->unsigned()->comment('id from Status table');
             $table->unsignedInteger('unit_type_id')->unsigned();
             $table->string('unit_name')->nullable();
             $table->decimal('square_feet', 10, 2)->default(0.00);
             $table->boolean('is_rental')->default(0);
+            $table->enum('rental_purpose', ['Commercial','Residential'])->nullable();
             $table->unsignedInteger('creator_id')->unsigned()->nullable();
             $table->unsignedInteger('editor_id')->unsigned()->nullable();
             $table->timestamps();

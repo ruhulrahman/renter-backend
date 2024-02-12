@@ -750,6 +750,7 @@ class AjaxController extends Controller{
                 'unit_name' => $req->unit_name ? $req->unit_name : NULL,
                 'square_feet' => $req->square_feet ? $req->square_feet : 0,
                 'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                'rental_purpose' => $req->rental_purpose,
                 'current_tenant_id' => $req->current_tenant_id ? $req->current_tenant_id : NULL,
                 'creator_id' => $auth_user->id
             ]);
@@ -798,6 +799,7 @@ class AjaxController extends Controller{
                     'unit_name' => $req->unit_name ? $req->unit_name : NULL,
                     'square_feet' => $req->square_feet ? $req->square_feet : 0,
                     'is_rental' => $req->is_rental == 'true' ? 1 : 0,
+                    'rental_purpose' => $req->rental_purpose,
                     'current_tenant_id' => $req->current_tenant_id ? $req->current_tenant_id : NULL,
                     'editor_id' => $auth_user->id
                 ]);
@@ -1342,6 +1344,7 @@ class AjaxController extends Controller{
                 // 'apartment_id.required'=>'Apartment id is missing',
                 'unit_id.required'=>'Unit id is missing',
                 'tenant_id.required'=>'Tenant is missing',
+                'tenant_id.exists'=>'Please add Tenant before agreement',
                 'agreement_status_id.required'=>'Please select agreement status',
                 // 'start_date.required'=>'Start date field is required',
 				// 'end_date.required'=>'End date field is required',
