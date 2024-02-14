@@ -11,8 +11,8 @@ class CreateStakeholdersTable extends Migration{
         Schema::create('stakeholders', function (Blueprint $table) {
             $table->id();
             $table->integer('app_id')->unsinged();
-            // $table->integer('apartment_id')->unsinged();
-            // $table->integer('apartment_block_id')->unsinged();
+            $table->integer('apartment_id')->nullable();
+            $table->integer('unit_id')->nullable();
             $table->string('name');
             $table->integer('type_id')->unsigned()->comment('Belongs to statuses table.');
             $table->integer('phone_country_id')->unsigned()->nullable();
