@@ -389,6 +389,13 @@ class AjaxController extends Controller{
                     $item->has_emergency_contact = FALSE;
                 }
 
+                $item->dmp_tenant_count = model('DmpTenant')::where([
+                    'app_id' => $item->app_id,
+                    'apartment_id' => $item->apartment_id,
+                    'unit_id' => $item->unit_id,
+                    'tenant_id' => $item->id,
+                ])->count();
+
                 if ($item->address_info) {
                     $item->has_address = TRUE;
                     $item->care_of = $item->address_info->care_of;
@@ -416,19 +423,20 @@ class AjaxController extends Controller{
 				'apartmentUnit' => $apartmentUnit,
 			]);
 
-		} else if ($name=="get_dmp_tenant_list_by_unit_id") {
+		} else if ($name=="get_dmp_tenant_list_by_tenant_id") {
 
             $v=validate_ajax_v2([
-				'unit_id'=>'required',
+				'tenant_id'=>'required',
 			],[
-				'unit_id.required'=>'The unit id is required',
+				'tenant_id.required'=>'The tenant id is required',
 			]);
 
 			if($v->error) return $v->msg;
 
             $house_owner_status = get_status('stackholder_type_house_owner');
 
-			$apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+			$stakeholder = model('Stakeholder')::find($req->tenant_id);
+			$apartmentUnit = model('ApartmentUnit')::find($stakeholder->unit_id);
 
 			$apartment = model('Apartment')::with('address')->find($apartmentUnit->apartment_id);
 
@@ -436,6 +444,7 @@ class AjaxController extends Controller{
 				'app_id' => $auth_app->id,
 				'apartment_id' => $apartmentUnit->apartment_id,
 				'unit_id' => $apartmentUnit->id,
+				'tenant_id' => $stakeholder->id,
             ]);
 
             if ($req->search_field) {
@@ -1563,7 +1572,7 @@ class AjaxController extends Controller{
 		} else if ($name=="delete_unit_dmp_tenant_data"){
 
 			$v=validate_ajax_v2([
-				'unit_id'=>'required',
+				'tenant_id'=>'required',
 				'id'=>'required',
 			]);
 
@@ -1571,7 +1580,7 @@ class AjaxController extends Controller{
 
             $dmpTenant = model('DmpTenant')::where([
                 'app_id' => $auth_app->id,
-                'unit_id' => $req->unit_id,
+                'tenant_id' => $req->tenant_id,
                 'id' => $req->id,
             ])->first();
 
@@ -1581,6 +1590,7 @@ class AjaxController extends Controller{
                     'app_id' => $auth_app->id,
                     'apartment_id' => $dmpTenant->apartment_id,
                     'unit_id' => $dmpTenant->unit_id,
+                    'tenant_id' => $dmpTenant->tenant_id,
                     'dmp_tenant_reg_form_id' => $dmpTenant->id
                 ])->delete();
 

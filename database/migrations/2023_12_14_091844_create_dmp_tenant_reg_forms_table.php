@@ -19,7 +19,7 @@ class CreateDmpTenantRegFormsTable extends Migration
             $table->unsignedInteger('apartment_id')->nullable();
             $table->unsignedInteger('unit_id')->nullable()->comment('related to apartment_units table');
             // $table->string('owner_name')->nullable();
-            $table->string('tenant_id')->nullable();
+            $table->unsignedInteger('tenant_id')->nullable();
             $table->string('dmp_division')->nullable();
             $table->string('dmp_station')->nullable()->comment('Thana');
             $table->string('flat_or_floor')->nullable();
