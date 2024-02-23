@@ -550,12 +550,23 @@ class AjaxController extends Controller{
             ]);
 
             if ($req->search_field) {
-                $query->where(function ($q) use ($req) {
-                    $q->where('tenant_name', 'like', "%$req->search_field%")
-                    ->orwhere('mobile', 'like', "%$req->search_field%")
-                    ->orwhere('email', $req->search_field)
-                    ->orwhere('nid', $req->search_field)
-                    ->orwhere('emg_mobile', $req->search_field);
+
+                $tenant_ids = model('Stakeholder')::where([
+                    'app_id' => $auth_app->id,
+                    ['name', 'like', "%$req->search_field%"]
+                ])->pluck('id');
+
+                $unit_ids = model('ApartmentUnit')::where([
+                    'app_id' => $auth_app->id,
+                    ['unit_name', 'like', "%$req->search_field%"],
+                ])->orWhere([
+                    ['floor_number', 'like', "%$req->search_field%"]
+                ])->pluck('id');
+
+                $query->where(function ($q) use ($tenant_ids, $unit_ids, $req) {
+                    $q->whereIn('tenant_id', $tenant_ids)
+                    ->orwhere('total', 'like', "%$req%")
+                    ->orwhereIn('unit_id', $unit_ids);
                 });
             }
 
