@@ -69,6 +69,7 @@ class AjaxController extends Controller{
 			$dropdowns->maritalStatusList = get_statuses('marital_statuses');
 			$dropdowns->religiousStatusList = get_statuses('religious_statuses');
 			$dropdowns->agreementStatusList = get_statuses('tenant_agreement_statuses');
+			$dropdowns->paymentStatusList = get_statuses('payment_statuses');
 
 			return res_msg('Common dropdown list', 200, [
                 'dropdowns' => $dropdowns
@@ -137,6 +138,9 @@ class AjaxController extends Controller{
 				'address_id'=>$apartment->address_id,
 				'address'=>[
 					'address'=>'',
+					'house_or_holding'=>'',
+					'road'=>'',
+					'area'=>'',
 					'country'=>NULL,
 					'district'=>'',
 					'city'=>'',
@@ -150,6 +154,9 @@ class AjaxController extends Controller{
 				$form_data['address']=[
 					'id'=>$addr->id,
 					'address'=>$addr->address,
+					'house_or_holding'=>$addr->house_or_holding,
+					'road'=>$addr->road,
+					'area'=>$addr->area,
 					'country'=>$addr->country_id,
 					'district'=>$addr->district,
 					'city'=>$addr->city,
@@ -477,6 +484,7 @@ class AjaxController extends Controller{
 				'list' => $list,
 				'apartment' => $apartment,
 				'apartmentUnit' => $apartmentUnit,
+				'tenantInfo' => $stakeholder,
 			]);
 
 		} else if ($name=="get_tenant_agreements_by_unit_id") {
@@ -489,10 +497,17 @@ class AjaxController extends Controller{
 
 			if($v->error) return $v->msg;
 
-            $house_owner_status = get_status('stackholder_type_house_owner');
+            $stackholder_type_renter = get_status('stackholder_type_renter');
 
             $apartmentUnit = model('ApartmentUnit')::with('current_tenant')->find($req->unit_id);
 			$apartment = model('Apartment')::with('address')->find($apartmentUnit->apartment_id);
+
+			$unitTenants = model('Stakeholder')::where([
+                'app_id' => $apartmentUnit->app_id,
+                'apartment_id' => $apartmentUnit->apartment_id,
+                'unit_id' => $apartmentUnit->id,
+                'type_id' => $stackholder_type_renter->id,
+            ])->select('id', 'id as value', 'name', 'name as label')->get();
 
 			$query = model('TenantAgreement')::with('tenant', 'agreement_status')
             ->where([
@@ -524,6 +539,123 @@ class AjaxController extends Controller{
 				'list' => $list,
 				'apartment' => $apartment,
 				'apartmentUnit' => $apartmentUnit,
+				'unitTenants' => $unitTenants,
+			]);
+
+		} else if ($name=="get_tab_wise_invoices_data") {
+
+			$query = model('Invoice')::with('apartment', 'tenant', 'unit', 'tenant', 'payment_status')
+            ->where([
+                'app_id' => $auth_app->id,
+            ]);
+
+            if ($req->search_field) {
+                $query->where(function ($q) use ($req) {
+                    $q->where('tenant_name', 'like', "%$req->search_field%")
+                    ->orwhere('mobile', 'like', "%$req->search_field%")
+                    ->orwhere('email', $req->search_field)
+                    ->orwhere('nid', $req->search_field)
+                    ->orwhere('emg_mobile', $req->search_field);
+                });
+            }
+
+            if ($req->tab == 'due') {
+
+                $payment_status_due = get_status('payment_status_due');
+                $query->where('payment_status_id', $payment_status_due->id);
+
+            } else if ($req->tab == 'paid') {
+
+                $payment_status_paid = get_status('payment_status_paid');
+                $query->where('payment_status_id', $payment_status_paid->id);
+
+            } else if ($req->tab == 'partial_paid') {
+
+                $payment_status_partial_paid = get_status('payment_status_partial_paid');
+                $query->where('payment_status_id', $payment_status_partial_paid->id);
+
+            }
+
+            $list = $query->latest()
+            ->paginate($default_per_page);
+
+            foreach($list as $ower_row) {
+                $ower_row->tenant_name = $ower_row->tenant->name;
+                $ower_row->avatar = $ower_row->tenant->avatar;
+                $ower_row->initials = avatar_text($ower_row->tenant->name);
+            }
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+			]);
+
+		} else if ($name=="get_apartment_dropdown_list") {
+
+			$apartmentList = model('Apartment')::where('app_id', $auth_app->id)->select('id', 'id as value', 'name', 'name as label')->get();
+
+			return res_msg('Fetch data list', 200, [
+				'apartmentList' => $apartmentList,
+			]);
+
+		} else if ($name=="get_paid_invoice_list") {
+
+            $payment_status_paid = get_status('payment_status_paid');
+
+			$query = model('Invoice')::with('apartment', 'tenant', 'unit', 'tenant', 'payment_status')
+            ->where([
+                'app_id' => $auth_app->id,
+                'payment_status_id' => $payment_status_paid->id,
+            ]);
+
+            if ($req->search_field) {
+                $query->where(function ($q) use ($req) {
+                    $q->where('tenant_name', 'like', "%$req->search_field%")
+                    ->orwhere('mobile', 'like', "%$req->search_field%")
+                    ->orwhere('email', $req->search_field)
+                    ->orwhere('nid', $req->search_field)
+                    ->orwhere('emg_mobile', $req->search_field);
+                });
+            }
+
+            $list = $query->latest()
+            ->paginate($default_per_page);
+
+            foreach($list as $ower_row) {
+                $ower_row->tenant_name = $ower_row->tenant->name;
+                $ower_row->avatar = $ower_row->tenant->avatar;
+                $ower_row->initials = avatar_text($ower_row->tenant->name);
+            }
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
+			]);
+
+		} else if ($name=="get_unit_dropdown_list_by_apertment_id") {
+
+			$list = model('ApartmentUnit')::with(
+                'unit_type',
+                'current_tenant',
+            )->where([
+				'app_id' => $auth_app->id,
+				'apartment_id' => $req->apartment_id
+            ])->orderBy('floor_number')->select(
+                'id', 'id as value', 'unit_name as label', 'floor_number', 'current_tenant_id'
+            )->get();
+
+            $agreement_active = get_status('agreement_active');
+
+            foreach($list as $item) {
+                $item->agreement = model('TenantAgreement')::where([
+                    'app_id' => $auth_app->id,
+                    'apartment_id' => $req->apartment_id,
+                    'unit_id' => $item->id,
+                    'tenant_id' => $item->current_tenant_id,
+                    'agreement_status_id' => $agreement_active->id,
+                ])->first();
+            }
+
+			return res_msg('Fetch data list', 200, [
+				'list' => $list,
 			]);
 
 		}
@@ -642,6 +774,9 @@ class AjaxController extends Controller{
 
 				$addr->fill([
 					'address'=>empty($req_addr['address'])?NULL:$req_addr['address'],
+					'house_or_holding'=>empty($req_addr['house_or_holding'])?NULL:$req_addr['house_or_holding'],
+					'road'=>empty($req_addr['road'])?NULL:$req_addr['road'],
+					'area'=>empty($req_addr['area'])?NULL:$req_addr['area'],
 					'district'=>empty($req_addr['district'])?NULL:$req_addr['district'],
 					'city'=>empty($req_addr['city'])?NULL:$req_addr['city'],
 					'postal_code'=>empty($req_addr['postal_code'])?NULL:$req_addr['postal_code'],
@@ -656,6 +791,9 @@ class AjaxController extends Controller{
 
 				$addr=model('Address')::create([
 					'address'=>empty($req_addr['address'])?NULL:$req_addr['address'],
+					'house_or_holding'=>empty($req_addr['house_or_holding'])?NULL:$req_addr['house_or_holding'],
+					'road'=>empty($req_addr['road'])?NULL:$req_addr['road'],
+					'area'=>empty($req_addr['area'])?NULL:$req_addr['area'],
 					'district'=>empty($req_addr['district'])?NULL:$req_addr['district'],
 					'city'=>empty($req_addr['city'])?NULL:$req_addr['city'],
 					'postal_code'=>empty($req_addr['postal_code'])?NULL:$req_addr['postal_code'],
@@ -1297,16 +1435,18 @@ class AjaxController extends Controller{
 		} else if ($name=="store_dmp_tenant_data"){
 
 			$v=validate_ajax_v2([
-				'unit_id'=>'required',
+				// 'unit_id'=>'required',
 				'tenant_name'=>'required|string|min:2|max:255',
 			],[
-				'unit_id.required'=>'The unit id is required',
+				// 'unit_id.required'=>'The unit id is required',
 				'tenant_name.required'=>'The tenant name field is required',
 			]);
 
 			if($v->error) return $v->msg;
 
-            $apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+            $tenant = model('Stakeholder')::find($req->tenant_id);
+
+            $apartmentUnit = model('ApartmentUnit')::find($tenant->unit_id);
 
             if (!$apartmentUnit) {
                 return response(['msg' => 'Apartment Unit not found'], 403);
@@ -1685,23 +1825,13 @@ class AjaxController extends Controller{
 
             if ($tenantAgreement) {
 
+                $agreement_active = get_status('agreement_active');
                 $agreement_inactive = get_status('agreement_inactive');
                 $agreement_status = model('Status')::find($req->agreement_status_id);
 
-                if ($agreement_status->code == 'agreement_active') {
-
-                    model('TenantAgreement')::where([
-                        'app_id' => $tenantAgreement->app_id,
-                        'apartment_id' => $tenantAgreement->apartment_id,
-                        'unit_id' => $tenantAgreement->unit_id,
-                        'agreement_status_id' => $agreement_status->id,
-                    ])->update([
-                        'agreement_status_id' => $agreement_inactive->id,
-                    ]);
-                }
-
                 $tenantAgreement->update([
-                    'agreement_status_id' => $req->agreement_status_id,
+                    'tenant_id' => $req->tenant_id,
+                    // 'agreement_status_id' => $req->agreement_status_id,
                     'start_date' => $req->start_date ? new Carbon($req->start_date) : NULL,
                     'end_date' => $req->end_date ? new Carbon($req->end_date) : NULL,
                     'rent_amount' => $req->rent_amount ? $req->rent_amount : 0,
@@ -1713,6 +1843,26 @@ class AjaxController extends Controller{
                     'parking_included' => $req->parking_included == 'true' ? 1 : 0,
                     'parking_charge' => $req->parking_charge ? $req->parking_charge : 0,
                 ]);
+
+                $apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+                $apartmentUnit->current_tenant_id = $tenantAgreement->tenant_id;
+                $apartmentUnit->save();
+
+                if ($agreement_status->code == 'agreement_active') {
+
+                    model('TenantAgreement')::where([
+                        'app_id' => $tenantAgreement->app_id,
+                        'apartment_id' => $tenantAgreement->apartment_id,
+                        'unit_id' => $tenantAgreement->unit_id,
+                        'agreement_status_id' => $agreement_status->id,
+                        ['id', '!=', $tenantAgreement->id]
+                    ])->update([
+                        'agreement_status_id' => $agreement_inactive->id,
+                    ]);
+                }
+
+                $tenantAgreement->agreement_status_id = $req->agreement_status_id;
+                $tenantAgreement->save();
 
                 if ($req->agreement_doc instanceof \Illuminate\Http\UploadedFile) {
 
@@ -1747,6 +1897,117 @@ class AjaxController extends Controller{
             }
 
 			return res_msg('Data has been deleted successfully');
+
+		} else if ($name=="store_invoice_data"){
+
+			$v=validate_ajax_v2([
+				'apartment_id'=>'required',
+				'unit_id'=>'required',
+				'tenant_id'=>'required|exists:stakeholders,id',
+				'payment_status_id'=>'required|exists:statuses,id',
+				// 'tenant_agreement_id'=>'required',
+				'invoice_date'=>'required',
+				'rent_amount'=>'required',
+			],[
+                'apartment_id.required'=>'Apartment id is missing',
+                'unit_id.required'=>'Unit id is missing',
+                'tenant_id.required'=>'Tenant is missing',
+                'tenant_id.exists'=>'Please add Tenant before agreement',
+                'payment_status_id.exists'=>'Please Select Payment Status',
+                // 'tenant_agreement_id.required'=>'Please select tenant agreement id',
+                'invoice_date.required'=>'Invoice date field is required',
+				'rent_amount.required'=>'Rent amount field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $apartmentUnit = model('ApartmentUnit')::find($req->unit_id);
+
+            $invoice = model('Invoice')::create([
+                'app_id' => $auth_app->id,
+                'apartment_id' => $req->apartment_id ? $req->apartment_id : NULL,
+                'floor_number' => $req->floor_number,
+                'unit_id' => $req->unit_id,
+                'tenant_id' => $req->tenant_id,
+                'invoice_date' => getDateFromObject($req->invoice_date),
+                'rent_amount' => $req->rent_amount ? $req->rent_amount : 0,
+                'service_charge' => $req->service_charge ? $req->service_charge : 0,
+                'gas_bill' => $req->gas_bill ? $req->gas_bill : 0,
+                'electricity_bill' => $req->electricity_bill ? $req->electricity_bill : 0,
+                'water_bill' => $req->water_bill ? $req->water_bill : 0,
+                'parking_charge' => $req->parking_charge ? $req->parking_charge : 0,
+                'other_charge' => $req->other_charge ? $req->other_charge : 0,
+                'total' => $req->total ? $req->total : 0,
+                'paid_amount' => $req->paid_amount ? $req->paid_amount : 0,
+                'due' => $req->due ? $req->due : 0,
+                'payment_status_id' => $req->payment_status_id,
+                'creator_id' => $auth_user->id
+            ]);
+
+			return res_msg('Invoice data has been saved successfully');
+
+		} else if ($name=="update_invoice_data"){
+
+			$v=validate_ajax_v2([
+				'id'=>'required',
+				'apartment_id'=>'required',
+				'unit_id'=>'required',
+				'tenant_id'=>'required|exists:stakeholders,id',
+				'payment_status_id'=>'required|exists:statuses,id',
+				// 'tenant_agreement_id'=>'required',
+				'invoice_date'=>'required',
+				'rent_amount'=>'required',
+			],[
+                'apartment_id.required'=>'Apartment id is missing',
+                'unit_id.required'=>'Unit id is missing',
+                'tenant_id.required'=>'Tenant is missing',
+                'tenant_id.exists'=>'Please add Tenant before agreement',
+                'payment_status_id.exists'=>'Please Select Payment Status',
+                // 'tenant_agreement_id.required'=>'Please select tenant agreement id',
+                'invoice_date.required'=>'Invoice date field is required',
+				'rent_amount.required'=>'Rent amount field is required',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $invoice = model('Invoice')::find($req->id);
+
+            if ($invoice) {
+
+                $invoice->update([
+                    'apartment_id' => $req->apartment_id ? $req->apartment_id : NULL,
+                    'floor_number' => $req->floor_number,
+                    'unit_id' => $req->unit_id,
+                    'tenant_id' => $req->tenant_id,
+                    'invoice_date' => getDateFromObject($req->invoice_date),
+                    'rent_amount' => $req->rent_amount ? $req->rent_amount : 0,
+                    'service_charge' => $req->service_charge ? $req->service_charge : 0,
+                    'gas_bill' => $req->gas_bill ? $req->gas_bill : 0,
+                    'electricity_bill' => $req->electricity_bill ? $req->electricity_bill : 0,
+                    'water_bill' => $req->water_bill ? $req->water_bill : 0,
+                    'parking_charge' => $req->parking_charge ? $req->parking_charge : 0,
+                    'other_charge' => $req->other_charge ? $req->other_charge : 0,
+                    'total' => $req->total ? $req->total : 0,
+                    'paid_amount' => $req->paid_amount ? $req->paid_amount : 0,
+                    'due' => $req->due ? $req->due : 0,
+                    'payment_status_id' => $req->payment_status_id,
+                ]);
+            }
+
+			return res_msg('Invoice has been updated successfully');
+
+		} else if ($name=="delete_invoice_data"){
+
+			$v=validate_ajax_v2([
+				'id'=>'required|exists:invoices,id',
+			]);
+
+			if($v->error) return $v->msg;
+
+            $invoice = model('Invoice')::find($req->id);
+            $invoice->delete();
+
+			return res_msg('Invoice has been deleted successfully');
 
 		}
 

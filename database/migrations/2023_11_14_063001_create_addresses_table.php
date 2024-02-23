@@ -14,6 +14,9 @@ class CreateAddressesTable extends Migration{
             $table->integer('model_id')->unsigned()->nullable();
             $table->string('care_of')->nullable();
             $table->text('address')->nullable();
+            $table->string('house_or_holding')->nullable();
+            $table->string('road')->nullable();
+            $table->string('area')->nullable();
             $table->string('district')->nullable();
             $table->string('city')->nullable();
             $table->string('postal_code')->nullable();
