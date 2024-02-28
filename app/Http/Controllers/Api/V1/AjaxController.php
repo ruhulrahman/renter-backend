@@ -544,7 +544,7 @@ class AjaxController extends Controller{
 
 		} else if ($name=="get_tab_wise_invoices_data") {
 
-			$query = model('Invoice')::with('apartment', 'tenant', 'unit', 'tenant', 'payment_status')
+			$query = model('Invoice')::with('apartment.address_info', 'tenant', 'unit', 'tenant.phone_country', 'payment_status')
             ->where([
                 'app_id' => $auth_app->id,
             ]);
@@ -590,10 +590,11 @@ class AjaxController extends Controller{
             $list = $query->latest()
             ->paginate($default_per_page);
 
-            foreach($list as $ower_row) {
-                $ower_row->tenant_name = $ower_row->tenant->name;
-                $ower_row->avatar = $ower_row->tenant->avatar;
-                $ower_row->initials = avatar_text($ower_row->tenant->name);
+            foreach($list as $row) {
+                $row->full_address = getFullAddress($row->apartment->address_info);
+                $row->tenant_name = $row->tenant->name;
+                $row->avatar = $row->tenant->avatar;
+                $row->initials = avatar_text($row->tenant->name);
             }
 
 			return res_msg('Fetch data list', 200, [

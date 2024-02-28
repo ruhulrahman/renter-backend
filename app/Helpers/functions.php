@@ -941,5 +941,35 @@ else{
         return $returnDate;
     }
 
+    function getFullAddress($addressInfo) {
+        $fullAddress = '';
+
+        if ($addressInfo) {
+            if ($addressInfo->address) {
+                $fullAddress .= $addressInfo->address;
+            }
+            if ($addressInfo->house_or_holding) {
+                $fullAddress .= ", $addressInfo->house_or_holding";
+            }
+            if ($addressInfo->road) {
+                $fullAddress .= ", $addressInfo->road";
+            }
+            if ($addressInfo->area) {
+                $fullAddress .= ", $addressInfo->area";
+            }
+            if ($addressInfo->postal_code) {
+                $fullAddress .= "-$addressInfo->postal_code";
+            }
+            if ($addressInfo->district) {
+                $fullAddress .= ", $addressInfo->district.";
+            }
+            // if ($addressInfo->city) {
+            //     $fullAddress .= ", $addressInfo->city";
+            // }
+        }
+
+        return $fullAddress;
+    }
+
 }
 

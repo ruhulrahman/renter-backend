@@ -22,6 +22,10 @@ class Apartment extends Model{
         return $this->belongsTo(Stakeholder::class, 'owner_id');
     }
 
+    public function address_info(){
+        return $this->belongsTo(Address::class, 'address_id');
+    }
+
     public function address(){
         return $this->belongsTo(Address::class, 'address_id');
     }
